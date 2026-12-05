@@ -1,0 +1,56 @@
+name: chart
+
+on:
+  schedule:
+    - cron: "7 0 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "チャートが前回と同じでも入れ替える"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qobuz-playlists
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QOBUZ_USER_ID: ${{ secrets.QOBUZ_USER_ID }}
+      QOBUZ_AUTH_TOKEN: ${{ secrets.QOBUZ_AUTH_TOKEN }}
+      QOBUZ_APP_ID: ${{ secrets.QOBUZ_APP_ID }}
+      QOBUZ_ENCORE_PUBLIC: ${{ vars.QOBUZ_ENCORE_PUBLIC }}
+      QOBUZ_ENCORE_NAME_JP: ${{ vars.QOBUZ_ENCORE_NAME_JP }}
+      QOBUZ_ENCORE_NAME_US: ${{ vars.QOBUZ_ENCORE_NAME_US }}
+      FORCE: ${{ inputs.force && '--force' || '' }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          if [ -z "$QOBUZ_USER_ID" ] || [ -z "$QOBUZ_AUTH_TOKEN" ]; then
+            echo "::notice::Secrets の QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN が未登録のため、何もしません（README の「GitHub Actions で自動更新する」）"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.check.outputs.ready == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - if: steps.check.outputs.ready == 'true'
+        run: uv sync --locked --no-dev
+      - name: Sync charts
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          status=0
+          uv run --no-sync qobuz-encore chart jp $FORCE || status=1
+          uv run --no-sync qobuz-encore chart us $FORCE || status=1
+          exit $status
