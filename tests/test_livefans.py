@@ -105,3 +105,9 @@ def test_url_is_normalized(given, expected):
 def test_bad_url_is_usage_error(bad):
     with pytest.raises(UsageError, match="LiveFans"):
         normalize_event_url(bad)
+
+
+def test_memo_under_title_is_not_part_of_title(fixture_text):
+    titles = [e.title for e in parse_event(fixture_text("livefans_event.html"), URL).entries]
+    assert "はじまりの歌" in titles
+    assert not [t for t in titles if "架空ソロ" in t]
