@@ -1,20 +1,14 @@
-"""曲名とアーティストから、Qobuz の検索結果のうちいちばん近い 1 曲を選ぶ。
-
-基準の値は実際のチャートでの結果を見て調整する（SPEC.md の「置いた仮定」）。
-"""
-
 import re
 import unicodedata
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
-# 選ぶ基準
-TITLE_MIN = 0.85  # 曲名の近さの下限
-ARTIST_MIN = 0.6  # アーティストの近さの下限
-TITLE_EXACT = 0.97  # 曲名が一致しているとみなす値（アーティストが合わなくても選ぶ）
-CONFIDENT_TITLE = 0.9  # これ以上なら「近さが低め」の印を付けない
+TITLE_MIN = 0.85
+ARTIST_MIN = 0.6
+TITLE_EXACT = 0.97
+CONFIDENT_TITLE = 0.9
 CONFIDENT_ARTIST = 0.75
-ALT_VERSION_PENALTY = 0.15  # カラオケ・インストなど、原曲でない版を後回しにする
+ALT_VERSION_PENALTY = 0.15
 
 _FEAT = re.compile(r"[\(\[（［]\s*(feat\.?|featuring|ft\.)[^\)\]）］]*[\)\]）］]|\s(feat\.?|featuring|ft\.)\s.*$", re.IGNORECASE)
 _BRACKETS = re.compile(r"[\(\[（［【〔][^\)\]）］】〕]*[\)\]）］】〕]")
@@ -50,7 +44,6 @@ def _alnum(text: str) -> str:
 
 
 def normalize(text: str) -> str:
-    """比べるための形：feat. と括弧の中を除き、文字と数字だけにする。"""
     return _alnum(_BRACKETS.sub(" ", _base(text)))
 
 
@@ -106,10 +99,6 @@ def _is_alt_version(candidate: Candidate) -> bool:
 
 
 def pick_best(title: str, artist: str | None, candidates: list[Candidate]) -> Match | None:
-    """選べる候補のうち、いちばん近い 1 曲。基準に届く候補が無ければ None。
-
-    artist が None のときは曲名の一致だけで選ぶ（カバー曲向け）。その場合は必ず「近さが低め」にする。
-    """
     want_alt = bool(_ALT_VERSION.search(title))
     best: tuple[float, Match] | None = None
     for c in candidates:
@@ -128,12 +117,12 @@ def pick_best(title: str, artist: str | None, candidates: list[Candidate]) -> Ma
             if t >= TITLE_MIN and a >= ARTIST_MIN:
                 low = not (t >= CONFIDENT_TITLE and a >= CONFIDENT_ARTIST)
             elif t >= TITLE_EXACT:
-                low = True  # アーティスト名の表記が違う（ローマ字など）可能性
+                low = True
             else:
                 continue
         rank = total - (ALT_VERSION_PENALTY if _is_alt_version(c) and not want_alt else 0.0)
         if not low:
-            rank += 1.0  # 確かな候補を先にする
+            rank += 1.0
         if best is None or rank > best[0]:
             best = (rank, Match(candidate=c, score=round(total, 3), low_confidence=low))
     return best[1] if best else None
