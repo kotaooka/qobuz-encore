@@ -23,6 +23,7 @@ Billboard のチャート（JAPAN Hot 100・US Hot 100）と LiveFans のセト�
 ## この PC（Windows 11）の環境
 - 作業フォルダのパスが長いと git clone が「Filename too long」で失敗する。`git -c core.longpaths=true clone` で取得し、`git config core.longpaths true` を設定する。
 - selectolax 1.0 から `selectolax.parser`（Modest）は読み込むとエラーになる。`selectolax.lexbor` の `LexborHTMLParser` を使う。
+- uv はこのフォルダの `.venv` だとパスが長すぎて lexbor の DLL を読み込めない。`UV_PROJECT_ENVIRONMENT` で短いパスに仮想環境を置いて `uv run pytest` する。
 - Git Bash で Python の出力に日本語を含むときは `PYTHONIOENCODING=utf-8` を付ける（既定の cp932 で書けない文字がある）。
 
 ## 調べて分かったこと
