@@ -1,10 +1,3 @@
-"""Qobuz の API（非公式な使い方）。
-
-Qobuz は新しい開発者に公式の API を提供していない。既存の OSS（streamrip など）と同じく、
-Web プレイヤー（play.qobuz.com）の app_id と、利用者自身の認証トークンで呼び出す。
-app_id はリポジトリに入れず、実行のたびに取得する（または環境変数 QOBUZ_APP_ID で渡す）。
-"""
-
 import re
 from typing import Any
 
@@ -16,8 +9,8 @@ from qobuz_encore.matching import Candidate
 
 API = "https://www.qobuz.com/api.json/0.2"
 PLAYER = "https://play.qobuz.com"
-CHUNK = 50  # 1 回の追加・削除で送る曲の数
-PAGE = 500  # 一覧の 1 回の取得数
+CHUNK = 50
+PAGE = 500
 
 _BUNDLE = re.compile(r'<script[^>]+src="(/resources/[^"]+/bundle\.js)"')
 _APP_ID = re.compile(r'production:\{api:\{appId:"(\d{6,12})"')
@@ -37,7 +30,6 @@ class QobuzClient:
         self.app_id = app_id or None
         self.owner_id: int | None = None
 
-    # ---- 準備 ----
 
     def _fetch_app_id(self) -> str:
         hint = "Qobuz の Web プレイヤーから app_id を取得できませんでした。Qobuz 側の変更の可能性があります。環境変数 QOBUZ_APP_ID で指定するか、Issue で知らせてください"
@@ -64,7 +56,6 @@ class QobuzClient:
         user = data.get("user") or {}
         self.owner_id = int(user["id"]) if user.get("id") is not None else int(self._user_id)
 
-    # ---- 共通 ----
 
     def _call(self, method: str, path: str, params: dict | None = None, data: dict | None = None, auth: bool = True) -> dict[str, Any]:
         headers = {"X-App-Id": self.app_id or ""}
@@ -85,7 +76,6 @@ class QobuzClient:
         except ValueError as exc:
             raise EncoreError(f"Qobuz（{path}）の応答を読めませんでした。Qobuz 側の変更の可能性があります") from exc
 
-    # ---- 検索 ----
 
     def search_tracks(self, query: str, limit: int = 10) -> list[Candidate]:
         data = self._call("GET", "track/search", params={"query": query, "limit": limit})
@@ -110,10 +100,8 @@ class QobuzClient:
             )
         return result
 
-    # ---- プレイリスト ----
 
     def own_playlists(self) -> list[dict[str, Any]]:
-        """自分が作ったプレイリスト（お気に入りに入れた他人のものは除く）。"""
         found: list[dict[str, Any]] = []
         offset = 0
         while True:
@@ -137,7 +125,6 @@ class QobuzClient:
         self._call("POST", "playlist/update", data={"playlist_id": playlist_id, "description": description})
 
     def playlist_track_ids(self, playlist_id: int) -> list[int]:
-        """プレイリストの中での曲の ID（曲そのものの ID とは別）。削除に使う。"""
         ids: list[int] = []
         offset = 0
         while True:
