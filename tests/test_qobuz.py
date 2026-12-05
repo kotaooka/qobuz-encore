@@ -250,3 +250,18 @@ def test_update_playlist_sends_name_only_when_given():
     assert "name" not in parse_qs(update.calls.last.request.content.decode())
     client.update_playlist(55, "説明", name="新しい名前")
     assert parse_qs(update.calls.last.request.content.decode())["name"] == ["新しい名前"]
+
+
+@respx.mock
+def test_search_reads_artist_slug_as_alias():
+    mock_login(respx)
+    body = {"tracks": {"items": [{
+        "id": 1, "title": "Snow Song", "streamable": True,
+        "performer": {"id": 500, "name": "フィクショナル・シンガー"},
+        "album": {"title": "Winter", "artist": {"id": 500, "name": "フィクショナル・シンガー", "slug": "fictional-singer"}},
+    }]}}
+    respx.get(f"{API}/track/search").mock(return_value=httpx.Response(200, json=body))
+    client = make_client(app_id="999")
+    client.login()
+    cand = client.search_tracks("Snow Song")[0]
+    assert cand.artist_aliases == ("fictional singer",)

@@ -154,11 +154,20 @@ class QobuzClient:
             self._call("POST", "playlist/addTracks", data={"playlist_id": playlist_id, "track_ids": ",".join(map(str, chunk)), "no_duplicate": "false"})
 
 
+_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
 def _candidate(item: dict[str, Any], album: dict[str, Any] | None = None) -> Candidate:
     album = album or item.get("album") or {}
     artists: list[str] = []
     ids: list[int] = []
+    aliases: list[str] = []
     for person in (item.get("performer") or {}, album.get("artist") or {}):
+        slug = person.get("slug")
+        if isinstance(slug, str) and _SLUG.fullmatch(slug):
+            alias = slug.replace("-", " ")
+            if alias not in aliases:
+                aliases.append(alias)
         name = person.get("name")
         if name and name not in artists:
             artists.append(name)
@@ -172,4 +181,5 @@ def _candidate(item: dict[str, Any], album: dict[str, Any] | None = None) -> Can
         streamable=bool(item.get("streamable", True)),
         album=album.get("title") or "",
         artist_ids=tuple(ids),
+        artist_aliases=tuple(aliases),
     )
