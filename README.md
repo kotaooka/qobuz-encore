@@ -43,7 +43,7 @@ Qobuz の有料会員のアカウントが必要です。パスワードはこ�
 ### 2. GitHub Actions で自動更新する
 
 1. このリポジトリの右上の「Fork」で、自分のアカウントに複製する
-2. 複製したリポジトリの Settings → Secrets and variables → Actions → 「New repository secret」で、次の 2 つを登録する
+2. 次の 2 つを Secrets に登録する。Windows なら、[scripts/register-secrets.cmd](scripts/register-secrets.cmd) と同じフォルダの `register-secrets.ps1` をダウンロードし、`register-secrets.cmd` をダブルクリックすると、1 段ずつ案内して登録します（[GitHub CLI](https://cli.github.com/) が必要）。手で登録するなら、複製したリポジトリの Settings → Secrets and variables → Actions → 「New repository secret」から
 
    | 名前 | 値 |
    |---|---|
@@ -106,7 +106,7 @@ qobuz-encore --help | --version
 | オプション | 意味 |
 |---|---|
 | `--force` | チャートが前回と同じでも入れ替える |
-| `--dry-run` | プレイリストを変えずに、照合の結果だけを表示する |
+| `--dry-run` | プレイリストを変えずに、照合の結果だけを表示する（チャートが前回と同じでも照合する） |
 | `--fetch-only` | Qobuz に接続せず、読み取った曲の一覧だけを表示する（ユーザー ID とトークンが無くても使える） |
 | `--json` | 結果を JSON で標準出力に出す（形は下の「JSON の形」） |
 
@@ -162,7 +162,7 @@ GitHub Actions では、`QOBUZ_` で始まる 3 つを Secrets に、`QOBUZ_ENCO
 | `QOBUZ_USER_ID` | Qobuz のユーザー ID | 必須 |
 | `QOBUZ_AUTH_TOKEN` | Qobuz の認証トークン | 必須 |
 | `QOBUZ_APP_ID` | Qobuz の Web プレイヤーの app_id。普段は自動で取得するので不要。自動の取得が失敗するようになったときだけ設定する | 任意 |
-| `QOBUZ_ENCORE_PUBLIC` | `true` にすると、プレイリストを公開で作る（既定は非公開） | 任意 |
+| `QOBUZ_ENCORE_PUBLIC` | `true` にすると、プレイリストを公開で作る（既定は非公開）。作るときだけ効く。作った後の公開・非公開は Qobuz のアプリで変える | 任意 |
 | `QOBUZ_ENCORE_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） | 任意 |
 | `QOBUZ_ENCORE_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） | 任意 |
 
