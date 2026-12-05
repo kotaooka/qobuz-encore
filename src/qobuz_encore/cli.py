@@ -120,7 +120,7 @@ def _run(args: argparse.Namespace, env: Mapping[str, str], out: TextIO, err: Tex
             source = parse_event(fetch_text(http, throttle, url, "LiveFans のページ"), url)
             print(f"{source.artist} {source.date} {source.venue}：{len(source.entries)} 曲", file=err)
             if source.hidden:
-                print("注意：このライブはツアーの開催期間中で、LiveFans ではセトリが非表示になっています。曲順や曲が後で変わることがあります。ツアーが終わってから同じ URL で実行し直すと、プレイリストを最新の内容に入れ替えます", file=err)
+                print("注意：このライブはツアーの開催期間中で、LiveFans ではセトリが非表示になっています。非表示のあいだは、読むたびに曲順が変わり、ライブの順になっていないことがあります。ツアーが終わってから同じ URL で実行し直すと、プレイリストを最新の内容に入れ替えます", file=err)
             kind, date = "livefans", source.date
 
         if args.fetch_only:

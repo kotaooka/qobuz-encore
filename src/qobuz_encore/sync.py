@@ -147,7 +147,7 @@ def chart_description(chart: Chart, now: datetime, missing: int) -> str:
     )
 
 
-HIDDEN_NOTE = "開催期間中のセトリのため、曲順や曲が後で変わることがあります"
+HIDDEN_NOTE = "開催期間中のセトリのため、曲順がライブの順になっていないことがあります"
 
 
 def setlist_description(setlist: Setlist, now: datetime, missing: int) -> str:
