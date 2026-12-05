@@ -1,7 +1,7 @@
 import pytest
 
-from qobuz_encore.errors import EncoreError
-from qobuz_encore.sources.billboard_japan import CHARTS, parse_chart
+from qobuz_playlist_maker.errors import AppError
+from qobuz_playlist_maker.sources.billboard_japan import CHARTS, parse_chart
 
 
 def test_reads_100_entries_in_rank_order(fixture_text):
@@ -35,7 +35,7 @@ def test_chart_date_is_iso(fixture_text):
 
 
 def test_empty_chart_is_an_error(fixture_text):
-    with pytest.raises(EncoreError, match="曲を読み取れません"):
+    with pytest.raises(AppError, match="曲を読み取れません"):
         parse_chart(fixture_text("billboard_japan_empty.html"), CHARTS["jp"])
 
 

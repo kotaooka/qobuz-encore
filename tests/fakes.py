@@ -1,4 +1,4 @@
-from qobuz_encore.matching import Candidate
+from qobuz_playlist_maker.matching import Candidate
 
 
 class FakeQobuz:

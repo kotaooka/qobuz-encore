@@ -5,10 +5,10 @@ PC で使うときの、オプション・出力・設定の一覧です。使�
 ## コマンド
 
 ```
-qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore --help | --version
+qobuz-playlist-maker chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker --help | --version
 ```
 
 | オプション | 意味 |
@@ -64,16 +64,16 @@ qobuz-encore --help | --version
 
 ## 設定（環境変数）
 
-GitHub Actions では、`QOBUZ_` で始まる 3 つを Secrets に、`QOBUZ_ENCORE_` で始まるものを Variables に登録します。
+GitHub Actions では、`QOBUZ_` で始まる 3 つを Secrets に、`QOBUZ_PLAYLIST_MAKER_` で始まるものを Variables に登録します。
 
 | 名前 | 中身 | 必須 |
 |---|---|---|
 | `QOBUZ_USER_ID` | Qobuz のユーザー ID | 必須 |
 | `QOBUZ_AUTH_TOKEN` | Qobuz の認証トークン | 必須 |
 | `QOBUZ_APP_ID` | Qobuz の Web プレイヤーの app_id。普段は自動で取得するので不要。自動の取得が失敗するようになったときだけ設定する | 任意 |
-| `QOBUZ_ENCORE_PUBLIC` | `true` にすると、プレイリストを公開で作る（既定は非公開）。作るときだけ効く。作った後の公開・非公開は Qobuz のアプリで変える | 任意 |
-| `QOBUZ_ENCORE_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） | 任意 |
-| `QOBUZ_ENCORE_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） | 任意 |
+| `QOBUZ_PLAYLIST_MAKER_PUBLIC` | `true` にすると、プレイリストを公開で作る（既定は非公開）。作るときだけ効く。作った後の公開・非公開は Qobuz のアプリで変える | 任意 |
+| `QOBUZ_PLAYLIST_MAKER_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） | 任意 |
+| `QOBUZ_PLAYLIST_MAKER_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） | 任意 |
 
 **プレイリスト名を変えたとき**：このツールは、名前が同じ自分のプレイリストを更新します。名前を変えると、次の実行で新しいプレイリストを作ります。
 

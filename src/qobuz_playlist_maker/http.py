@@ -3,10 +3,10 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from qobuz_encore import REPO_URL, __version__
-from qobuz_encore.errors import EncoreError
+from qobuz_playlist_maker import REPO_URL, __version__
+from qobuz_playlist_maker.errors import AppError
 
-USER_AGENT = f"qobuz-encore/{__version__} (+{REPO_URL})"
+USER_AGENT = f"qobuz-playlist-maker/{__version__} (+{REPO_URL})"
 
 MIN_INTERVAL: dict[str, float] = {
     "www.billboard-japan.com": 10.0,
@@ -46,9 +46,9 @@ def fetch_text(client: httpx.Client, throttle: Throttle, url: str, what: str) ->
     try:
         response = client.get(url)
     except httpx.HTTPError as exc:
-        raise EncoreError(f"{what}を取得できませんでした（{url}）：{exc}。通信環境を確かめて、時間をおいて実行し直してください") from exc
+        raise AppError(f"{what}を取得できませんでした（{url}）：{exc}。通信環境を確かめて、時間をおいて実行し直してください") from exc
     if response.status_code != 200:
-        raise EncoreError(
+        raise AppError(
             f"{what}を取得できませんでした（{url}、HTTP {response.status_code}）。"
             "URL が正しいか確かめ、時間をおいて実行し直してください"
         )

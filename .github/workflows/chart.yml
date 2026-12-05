@@ -38,9 +38,9 @@ jobs:
       QOBUZ_USER_ID: ${{ secrets.QOBUZ_USER_ID }}
       QOBUZ_AUTH_TOKEN: ${{ secrets.QOBUZ_AUTH_TOKEN }}
       QOBUZ_APP_ID: ${{ secrets.QOBUZ_APP_ID }}
-      QOBUZ_ENCORE_PUBLIC: ${{ vars.QOBUZ_ENCORE_PUBLIC }}
-      QOBUZ_ENCORE_NAME_JP: ${{ vars.QOBUZ_ENCORE_NAME_JP }}
-      QOBUZ_ENCORE_NAME_US: ${{ vars.QOBUZ_ENCORE_NAME_US }}
+      QOBUZ_PLAYLIST_MAKER_PUBLIC: ${{ vars.QOBUZ_PLAYLIST_MAKER_PUBLIC }}
+      QOBUZ_PLAYLIST_MAKER_NAME_JP: ${{ vars.QOBUZ_PLAYLIST_MAKER_NAME_JP }}
+      QOBUZ_PLAYLIST_MAKER_NAME_US: ${{ vars.QOBUZ_PLAYLIST_MAKER_NAME_US }}
       FORCE: ${{ inputs.force && '--force' || '' }}
       DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
       VERBOSE: ${{ inputs.verbose && '--verbose' || '' }}
@@ -71,7 +71,7 @@ jobs:
           status=0
           for chart in jp us; do
             if [ "$WHICH" = "both" ] || [ "$WHICH" = "$chart" ]; then
-              uv run --no-sync qobuz-encore chart "$chart" $FORCE $DRY_RUN $VERBOSE || status=1
+              uv run --no-sync qobuz-playlist-maker chart "$chart" $FORCE $DRY_RUN $VERBOSE || status=1
             fi
           done
           exit $status

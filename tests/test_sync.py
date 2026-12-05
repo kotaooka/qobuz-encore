@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 from fakes import FakeQobuz, c
 
-from qobuz_encore.models import Chart, Entry, Setlist
-from qobuz_encore.sync import chart_description, setlist_playlist_name, sync_chart, sync_setlist
+from qobuz_playlist_maker.models import Chart, Entry, Setlist
+from qobuz_playlist_maker.sync import chart_description, setlist_playlist_name, sync_chart, sync_setlist
 
 NOW = datetime(2026, 12, 5, 0, 0, tzinfo=timezone.utc)
 
@@ -266,13 +266,13 @@ def test_album_with_song_title_is_opened_first_and_walk_stops_when_found():
 
 
 def test_album_cap_differs_for_chart_and_setlist():
-    from qobuz_encore import sync
+    from qobuz_playlist_maker import sync
 
     assert sync.SETLIST_MAX_ALBUMS > sync.CHART_MAX_ALBUMS
 
 
 def test_album_walk_respects_cap(monkeypatch):
-    from qobuz_encore import sync
+    from qobuz_playlist_maker import sync
 
     monkeypatch.setattr(sync, "SETLIST_MAX_ALBUMS", 3)
     q = FakeQobuz()

@@ -97,7 +97,7 @@ function Invoke-Stages {
     Done "GitHub にログイン済み"
 
     Stage "登録先のリポジトリ"
-    Say "  qobuz-encore を fork した、あなたのリポジトリを指定します。"
+    Say "  qobuz-playlist-maker を fork した、あなたのリポジトリを指定します。"
     $script:Repo = Ask "リポジトリ（owner/name）" $Repo
     if ($script:Repo -notmatch "^[^/\s]+/[^/\s]+$") { Fail "owner/name の形で入力してください: $script:Repo" }
     if (-not $DryRun) {

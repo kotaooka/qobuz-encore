@@ -1,4 +1,4 @@
-# qobuz-encore
+# qobuz-playlist-maker
 
 Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。
 
@@ -60,13 +60,13 @@ PowerShell を開き、次の 3 つを 1 つずつ貼り付けて Enter を押�
 作業用のフォルダを作って移動する：
 
 ```powershell
-New-Item -ItemType Directory -Force "$HOME\qobuz-encore-setup" | Out-Null; Set-Location "$HOME\qobuz-encore-setup"
+New-Item -ItemType Directory -Force "$HOME\qobuz-playlist-maker-setup" | Out-Null; Set-Location "$HOME\qobuz-playlist-maker-setup"
 ```
 
 案内スクリプトを取ってくる：
 
 ```powershell
-"register-secrets.ps1","register-secrets.cmd" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/kotaooka/qobuz-encore/main/scripts/$_" -OutFile $_ }
+"register-secrets.ps1","register-secrets.cmd" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/kotaooka/qobuz-playlist-maker/main/scripts/$_" -OutFile $_ }
 ```
 
 案内スクリプトを起動する：
@@ -75,7 +75,7 @@ New-Item -ItemType Directory -Force "$HOME\qobuz-encore-setup" | Out-Null; Set-L
 powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
 ```
 
-「リポジトリ（owner/name）」と聞かれたら、あなたのリポジトリを `あなたの GitHub のユーザー名/qobuz-encore` の形で入れます。最後に「完了しました」と出れば登録できています。
+「リポジトリ（owner/name）」と聞かれたら、あなたのリポジトリを `あなたの GitHub のユーザー名/qobuz-playlist-maker` の形で入れます。最後に「完了しました」と出れば登録できています。
 
 <details>
 <summary>スクリプトを使わずに、手で登録するとき</summary>
@@ -138,9 +138,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
 
 | 名前 | 中身 |
 |---|---|
-| `QOBUZ_ENCORE_PUBLIC` | `true` にすると、プレイリストを公開で作ります（既定は非公開）。作るときだけ効きます。作った後の公開・非公開は Qobuz のアプリで変えてください |
-| `QOBUZ_ENCORE_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） |
-| `QOBUZ_ENCORE_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） |
+| `QOBUZ_PLAYLIST_MAKER_PUBLIC` | `true` にすると、プレイリストを公開で作ります（既定は非公開）。作るときだけ効きます。作った後の公開・非公開は Qobuz のアプリで変えてください |
+| `QOBUZ_PLAYLIST_MAKER_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） |
+| `QOBUZ_PLAYLIST_MAKER_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） |
 
 チャートのプレイリストは名前で探して更新します。名前を変えると、次の実行で新しいプレイリストを作ります（前のプレイリストは残ります）。
 
@@ -160,7 +160,7 @@ GitHub は、60 日間更新の無いリポジトリで、定期実行を自動�
 
 **「app_id を取得できませんでした」と出る**
 
-Qobuz の Web プレイヤーが変わった可能性があります。[Issue](https://github.com/kotaooka/qobuz-encore/issues) で知らせてください。
+Qobuz の Web プレイヤーが変わった可能性があります。[Issue](https://github.com/kotaooka/qobuz-playlist-maker/issues) で知らせてください。
 
 **案内スクリプトが動かない**
 
@@ -171,7 +171,7 @@ Qobuz の Web プレイヤーが変わった可能性があります。[Issue](h
 GitHub を使わずに、PC のコマンドからも動かせます。[uv](https://docs.astral.sh/uv/) を入れてから、PowerShell で次を実行します。
 
 ```powershell
-uv tool install git+https://github.com/kotaooka/qobuz-encore
+uv tool install git+https://github.com/kotaooka/qobuz-playlist-maker
 ```
 
 ユーザー ID とトークンを入れます（PowerShell を開き直したら、もう一度入れます）。
@@ -187,25 +187,25 @@ $env:QOBUZ_AUTH_TOKEN = Read-Host "トークン" -MaskInput
 セトリのプレイリストを作る：
 
 ```powershell
-qobuz-encore livefans https://www.livefans.jp/events/1973415
+qobuz-playlist-maker livefans https://www.livefans.jp/events/1973415
 ```
 
 チャートのプレイリストを更新する（`jp` か `us`）：
 
 ```powershell
-qobuz-encore chart jp
+qobuz-playlist-maker chart jp
 ```
 
 プレイリストを変えずに、見つかる曲と見つからない理由を確かめる：
 
 ```powershell
-qobuz-encore chart jp --dry-run --verbose
+qobuz-playlist-maker chart jp --dry-run --verbose
 ```
 
 新しい版にする：
 
 ```powershell
-uv tool install --force git+https://github.com/kotaooka/qobuz-encore
+uv tool install --force git+https://github.com/kotaooka/qobuz-playlist-maker
 ```
 
 ほかのオプション、JSON での出力、終了コードは [docs/reference.md](docs/reference.md) にあります。
@@ -218,7 +218,7 @@ uv tool install --force git+https://github.com/kotaooka/qobuz-encore
 | www.livefans.jp | 通常のページの取得だけ（あなたの情報は送りません） | 10 秒以上あける。実行ごとに 1 回 |
 | www.qobuz.com・play.qobuz.com | ユーザー ID、トークン、検索する曲名、プレイリストの中身 | 1 秒以上あける |
 
-- 送信元の名前（User-Agent）は `qobuz-encore/<版> (+https://github.com/kotaooka/qobuz-encore)` です
+- 送信元の名前（User-Agent）は `qobuz-playlist-maker/<版> (+https://github.com/kotaooka/qobuz-playlist-maker)` です
 - 利用状況の解析や送信（テレメトリ）はしません
 
 ## ライセンス

@@ -3,9 +3,9 @@ from typing import Any
 
 import httpx
 
-from qobuz_encore.errors import EncoreError
-from qobuz_encore.http import Throttle
-from qobuz_encore.matching import Candidate
+from qobuz_playlist_maker.errors import AppError
+from qobuz_playlist_maker.http import Throttle
+from qobuz_playlist_maker.matching import Candidate
 
 API = "https://www.qobuz.com/api.json/0.2"
 PLAYER = "https://play.qobuz.com"
@@ -39,14 +39,14 @@ class QobuzClient:
             page = self._http.get(f"{PLAYER}/login")
             match = _BUNDLE.search(page.text)
             if page.status_code != 200 or not match:
-                raise EncoreError(hint)
+                raise AppError(hint)
             self._throttle.wait(PLAYER)
             bundle = self._http.get(PLAYER + match.group(1))
         except httpx.HTTPError as exc:
-            raise EncoreError(f"{hint}（{type(exc).__name__}）") from exc
+            raise AppError(f"{hint}（{type(exc).__name__}）") from exc
         app = _APP_ID.search(bundle.text) if bundle.status_code == 200 else None
         if not app:
-            raise EncoreError(hint)
+            raise AppError(hint)
         return app.group(1)
 
     def login(self) -> None:
@@ -67,15 +67,15 @@ class QobuzClient:
         try:
             response = self._http.request(method, url, params=params, data=data, headers=headers)
         except httpx.HTTPError as exc:
-            raise EncoreError(f"Qobuz（{path}）に接続できませんでした（{type(exc).__name__}）。通信環境を確かめて、時間をおいて実行し直してください") from exc
+            raise AppError(f"Qobuz（{path}）に接続できませんでした（{type(exc).__name__}）。通信環境を確かめて、時間をおいて実行し直してください") from exc
         if response.status_code == 401 or (path == "user/login" and response.status_code in (400, 403)):
-            raise EncoreError(_AUTH_HINT)
+            raise AppError(_AUTH_HINT)
         if response.status_code != 200:
-            raise EncoreError(f"Qobuz（{path}）がエラーを返しました（HTTP {response.status_code}）。時間をおいて実行し直してください。続くときは Issue で知らせてください")
+            raise AppError(f"Qobuz（{path}）がエラーを返しました（HTTP {response.status_code}）。時間をおいて実行し直してください。続くときは Issue で知らせてください")
         try:
             return response.json()
         except ValueError as exc:
-            raise EncoreError(f"Qobuz（{path}）の応答を読めませんでした。Qobuz 側の変更の可能性があります") from exc
+            raise AppError(f"Qobuz（{path}）の応答を読めませんでした。Qobuz 側の変更の可能性があります") from exc
 
 
     def search_tracks(self, query: str, limit: int = 10) -> list[Candidate]:

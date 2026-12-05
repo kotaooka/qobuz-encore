@@ -5,9 +5,9 @@ import httpx
 import pytest
 import respx
 
-from qobuz_encore.errors import EncoreError
-from qobuz_encore.http import Throttle
-from qobuz_encore.qobuz import API, QobuzClient
+from qobuz_playlist_maker.errors import AppError
+from qobuz_playlist_maker.http import Throttle
+from qobuz_playlist_maker.qobuz import API, QobuzClient
 
 LOGIN_PAGE = '<html><script src="/resources/9.9.9-b001/bundle.js"></script></html>'
 BUNDLE = 'x={production:{api:{appId:"123456789",appSecret:"abcdefabcdefabcdefabcdefabcdef12"}}}'
@@ -54,14 +54,14 @@ def test_given_app_id_skips_bundle():
 def test_missing_app_id_in_bundle_is_error():
     respx.get("https://play.qobuz.com/login").mock(return_value=httpx.Response(200, text=LOGIN_PAGE))
     respx.get("https://play.qobuz.com/resources/9.9.9-b001/bundle.js").mock(return_value=httpx.Response(200, text="nothing"))
-    with pytest.raises(EncoreError, match="QOBUZ_APP_ID"):
+    with pytest.raises(AppError, match="QOBUZ_APP_ID"):
         make_client().login()
 
 
 @respx.mock
 def test_login_401_explains_how_to_fix():
     mock_login(respx, status=401)
-    with pytest.raises(EncoreError, match="QOBUZ_AUTH_TOKEN"):
+    with pytest.raises(AppError, match="QOBUZ_AUTH_TOKEN"):
         make_client(app_id="999").login()
 
 
@@ -168,12 +168,12 @@ def test_replace_tracks_on_empty_playlist_skips_delete():
 
 
 @respx.mock
-def test_server_error_is_encore_error():
+def test_server_error_is_app_error():
     mock_login(respx)
     respx.get(f"{API}/track/search").mock(return_value=httpx.Response(500, text="oops"))
     client = make_client(app_id="999")
     client.login()
-    with pytest.raises(EncoreError, match="track/search"):
+    with pytest.raises(AppError, match="track/search"):
         client.search_tracks("x")
 
 
@@ -183,7 +183,7 @@ def test_token_never_appears_in_error_text():
     respx.get(f"{API}/track/search").mock(side_effect=httpx.ConnectError("boom"))
     client = make_client(app_id="999")
     client.login()
-    with pytest.raises(EncoreError) as info:
+    with pytest.raises(AppError) as info:
         client.search_tracks("x")
     assert "tok" not in str(info.value)
 

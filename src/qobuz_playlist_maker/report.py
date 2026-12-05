@@ -1,6 +1,6 @@
 from typing import Any
 
-from qobuz_encore.sync import SyncResult, TrackResult
+from qobuz_playlist_maker.sync import SyncResult, TrackResult
 
 ACTIONS = {
     "created": "作成しました",

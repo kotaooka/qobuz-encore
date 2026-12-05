@@ -1,4 +1,4 @@
-# qobuz-encore 仕様
+# qobuz-playlist-maker 仕様
 
 ## 目的
 
@@ -17,14 +17,14 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
 
 ## 機能（初版）
 
-1. **チャートの同期**（`qobuz-encore chart jp` と `qobuz-encore chart us`）
+1. **チャートの同期**（`qobuz-playlist-maker chart jp` と `qobuz-playlist-maker chart us`）
    - チャートを取得する（取得元は「データ」の章）
    - 各曲を Qobuz で検索して照合する（照合の決まりは下の「曲の照合」）
    - 利用者のプレイリスト「Billboard JAPAN Hot 100」または「Billboard US Hot 100」の中身を、順位の順に入れ替える
    - プレイリストが無ければ作る。名前は設定で変えられる
    - プレイリストの説明欄に、チャートの週の日付・更新日時・見つからなかった曲の数を書く
    - チャートの週が前回と同じ（説明欄の日付と一致）なら何もしない。`--force` で強制的に入れ替える
-2. **セトリからの作成**（`qobuz-encore livefans <URL>`）
+2. **セトリからの作成**（`qobuz-playlist-maker livefans <URL>`）
    - LiveFans のライブのページ（`https://www.livefans.jp/events/<数字>`）からセットリストを読む
    - アンコールを含む全曲を、ライブの順に入れる。MC・SE など曲でない行は飛ばす
    - メドレーの曲は 1 曲ずつ入れる。同じ曲を 2 回演奏したら 2 回入れる
@@ -74,10 +74,10 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
 画面は無い。コマンドラインと GitHub Actions の画面だけを使う。
 
 ```
-qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore --help | --version
+qobuz-playlist-maker chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker --help | --version
 ```
 
 - 結果は標準出力に、進み具合・警告・エラーは標準エラーに出す
@@ -99,7 +99,7 @@ qobuz-encore --help | --version
 | Qobuz の曲・プレイリスト | `https://www.qobuz.com/api.json/0.2`（非公式な使い方。「外部への送信」の章） | 1 曲につき検索 1 回、間隔を空けて送る（1 分に 60 回まで） |
 
 - 取得先ごとのアクセスの間隔は、コードの 1 か所にまとめて置く
-- 送信元の名前（User-Agent）は `qobuz-encore/<版> (+リポジトリの URL)` にする。LiveFans の robots.txt が拒否している `python-requests` は名乗らない
+- 送信元の名前（User-Agent）は `qobuz-playlist-maker/<版> (+リポジトリの URL)` にする。LiveFans の robots.txt が拒否している `python-requests` は名乗らない
 
 **設定**（環境変数。Actions では Secrets と Variables に登録する）
 
@@ -107,8 +107,8 @@ qobuz-encore --help | --version
 |---|---|---|
 | `QOBUZ_USER_ID` | Qobuz のユーザー ID | 必須 |
 | `QOBUZ_AUTH_TOKEN` | Qobuz の認証トークン。ブラウザで play.qobuz.com にログインして取り出す手順を README に書く | 必須 |
-| `QOBUZ_ENCORE_PUBLIC` | `true` ならプレイリストを公開にする | 任意 |
-| `QOBUZ_ENCORE_NAME_JP` と `QOBUZ_ENCORE_NAME_US` | チャートのプレイリストの名前 | 任意 |
+| `QOBUZ_PLAYLIST_MAKER_PUBLIC` | `true` ならプレイリストを公開にする | 任意 |
+| `QOBUZ_PLAYLIST_MAKER_NAME_JP` と `QOBUZ_PLAYLIST_MAKER_NAME_US` | チャートのプレイリストの名前 | 任意 |
 
 **保存先**
 
@@ -123,7 +123,7 @@ qobuz-encore --help | --version
 - 利用者の PC：Windows・Mac・Linux。Python 3.12 以上と uv がある環境
 - 配布：利用者は次の 2 通りで使う
   - リポジトリを自分のアカウントに fork し、Secrets を登録して Actions を有効にする
-  - PC では `uv tool install git+https://github.com/kotaooka/qobuz-encore` で入れる
+  - PC では `uv tool install git+https://github.com/kotaooka/qobuz-playlist-maker` で入れる
 
 ## 技術
 

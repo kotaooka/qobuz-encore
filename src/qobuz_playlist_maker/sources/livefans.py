@@ -3,8 +3,8 @@ from urllib.parse import urlsplit
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from qobuz_encore.errors import EncoreError, UsageError
-from qobuz_encore.models import Entry, Setlist
+from qobuz_playlist_maker.errors import AppError, UsageError
+from qobuz_playlist_maker.models import Entry, Setlist
 
 _HOSTS = {"www.livefans.jp", "livefans.jp"}
 _PATH = re.compile(r"^/events/(\d+)/?$")
@@ -39,7 +39,7 @@ def parse_event(html: str, url: str) -> Setlist:
     tree = HTMLParser(html)
     block = tree.css_first("div.setBlock")
     if block is None:
-        raise EncoreError(f"セットリストが見つかりません（{url}）。まだ登録されていないか、ページの作りが変わった可能性があります")
+        raise AppError(f"セットリストが見つかりません（{url}）。まだ登録されていないか、ページの作りが変わった可能性があります")
 
     artist = _input_value(tree, "eventEventArtistName")
     tour = tree.css_first("h4.liveName2")
@@ -63,7 +63,7 @@ def parse_event(html: str, url: str) -> Setlist:
             entries.append(Entry(position=len(entries) + 1, title=name, artist=artist, label=label))
 
     if not entries:
-        raise EncoreError(f"セットリストに曲がありません（{url}）。まだ登録されていない可能性があります")
+        raise AppError(f"セットリストに曲がありません（{url}）。まだ登録されていない可能性があります")
 
     hidden = block.css_first("div.notyet") is not None
     return Setlist(url=url, artist=artist, title=title, venue=venue, date=date, entries=entries, hidden=hidden)
