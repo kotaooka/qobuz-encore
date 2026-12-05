@@ -11,6 +11,7 @@ API = "https://www.qobuz.com/api.json/0.2"
 PLAYER = "https://play.qobuz.com"
 CHUNK = 50
 PAGE = 500
+PAGE_ALBUMS = 50
 
 _BUNDLE = re.compile(r'<script[^>]+src="(/resources/[^"]+/bundle\.js)"')
 _APP_ID = re.compile(r'production:\{api:\{appId:"(\d{6,12})"')
@@ -79,26 +80,30 @@ class QobuzClient:
 
     def search_tracks(self, query: str, limit: int = 10) -> list[Candidate]:
         data = self._call("GET", "track/search", params={"query": query, "limit": limit})
-        result = []
-        for item in (data.get("tracks") or {}).get("items") or []:
-            artists = []
-            performer = (item.get("performer") or {}).get("name")
-            album = item.get("album") or {}
-            album_artist = (album.get("artist") or {}).get("name")
-            for name in (performer, album_artist):
-                if name and name not in artists:
-                    artists.append(name)
-            result.append(
-                Candidate(
-                    id=int(item["id"]),
-                    title=item.get("title") or "",
-                    artists=artists,
-                    version=item.get("version") or "",
-                    streamable=bool(item.get("streamable", True)),
-                    album=album.get("title") or "",
-                )
-            )
-        return result
+        return [_candidate(item) for item in (data.get("tracks") or {}).get("items") or []]
+
+    def search_artists(self, query: str, limit: int = 10) -> list[tuple[int, str]]:
+        data = self._call("GET", "artist/search", params={"query": query, "limit": limit})
+        return [(int(a["id"]), a.get("name") or "") for a in (data.get("artists") or {}).get("items") or [] if a.get("id") is not None]
+
+    def artist_album_ids(self, artist_id: int, max_albums: int = 40) -> list[str]:
+        ids: list[str] = []
+        offset = 0
+        while len(ids) < max_albums:
+            limit = min(PAGE_ALBUMS, max_albums - len(ids))
+            data = self._call("GET", "artist/get", params={"artist_id": artist_id, "extra": "albums", "limit": limit, "offset": offset})
+            block = data.get("albums") or {}
+            items = block.get("items") or []
+            ids += [str(a["id"]) for a in items if a.get("id") is not None]
+            offset += len(items)
+            if not items or offset >= int(block.get("total") or 0):
+                break
+        return ids[:max_albums]
+
+    def album_tracks(self, album_id: str) -> list[Candidate]:
+        data = self._call("GET", "album/get", params={"album_id": album_id})
+        album = {"title": data.get("title") or "", "artist": data.get("artist") or {}}
+        return [_candidate(item, album) for item in (data.get("tracks") or {}).get("items") or []]
 
 
     def own_playlists(self) -> list[dict[str, Any]]:
@@ -144,3 +149,19 @@ class QobuzClient:
         for i in range(0, len(track_ids), CHUNK):
             chunk = track_ids[i : i + CHUNK]
             self._call("POST", "playlist/addTracks", data={"playlist_id": playlist_id, "track_ids": ",".join(map(str, chunk)), "no_duplicate": "false"})
+
+
+def _candidate(item: dict[str, Any], album: dict[str, Any] | None = None) -> Candidate:
+    album = album or item.get("album") or {}
+    artists: list[str] = []
+    for name in ((item.get("performer") or {}).get("name"), (album.get("artist") or {}).get("name")):
+        if name and name not in artists:
+            artists.append(name)
+    return Candidate(
+        id=int(item["id"]),
+        title=item.get("title") or "",
+        artists=artists,
+        version=item.get("version") or "",
+        streamable=bool(item.get("streamable", True)),
+        album=album.get("title") or "",
+    )

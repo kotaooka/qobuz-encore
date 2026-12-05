@@ -18,6 +18,24 @@ class FakeQobuz:
                 hits += cands
         return hits
 
+    artists: dict = {}
+    albums: dict = {}
+
+    def search_artists(self, query, limit=10):
+        self.queries.append(("artist", query))
+        return [(aid, name) for aid, name in self.artists.get(query, [])]
+
+    def artist_album_ids(self, artist_id, max_albums=40):
+        self.queries.append(("albums", artist_id))
+        return list(self.albums.get(artist_id, {}).keys())[:max_albums]
+
+    def album_tracks(self, album_id):
+        self.queries.append(("album", album_id))
+        for albums in self.albums.values():
+            if album_id in albums:
+                return list(albums[album_id])
+        return []
+
     def own_playlists(self):
         return list(self.playlists)
 

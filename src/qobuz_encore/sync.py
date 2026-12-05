@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Protocol
 
-from qobuz_encore.matching import Candidate, Match, pick_best, strip_feat, top_candidates
+from qobuz_encore.matching import CONFIDENT_ARTIST, Candidate, Match, artist_similarity, pick_best, strip_feat, top_candidates
 from qobuz_encore.models import Chart, Entry, Setlist
 
 NAME_LIMIT = 120
@@ -12,6 +12,9 @@ _CHART_DATE = re.compile(r"（(\d{4}-\d{2}-\d{2}) 公開）")
 
 class Qobuz(Protocol):
     def search_tracks(self, query: str, limit: int = 10) -> list[Candidate]: ...
+    def search_artists(self, query: str, limit: int = 10) -> list[tuple[int, str]]: ...
+    def artist_album_ids(self, artist_id: int, max_albums: int = 40) -> list[str]: ...
+    def album_tracks(self, album_id: str) -> list[Candidate]: ...
     def own_playlists(self) -> list[dict]: ...
     def create_playlist(self, name: str, description: str, public: bool) -> int: ...
     def update_playlist(self, playlist_id: int, description: str) -> None: ...
@@ -54,16 +57,18 @@ Progress = Callable[[int, int, TrackResult], None]
 
 SEARCH_LIMIT = 25
 ARTIST_LIMIT = 50
+MAX_ALBUMS = 40
 
 
 def resolve(qobuz: Qobuz, entries: list[Entry], progress: Progress | None = None) -> list[TrackResult]:
     results = []
     cache: dict[tuple[str, str], tuple[Match | None, list[Candidate]]] = {}
     by_artist: dict[str, list[Candidate]] = {}
+    catalog: dict[str, list[Candidate]] = {}
     for i, entry in enumerate(entries, 1):
         key = (entry.title, entry.artist)
         if key not in cache:
-            cache[key] = _find(qobuz, entry, by_artist)
+            cache[key] = _find(qobuz, entry, by_artist, catalog)
         match, seen = cache[key]
         result = TrackResult(entry=entry, match=match, seen=[] if match else seen)
         results.append(result)
@@ -72,7 +77,17 @@ def resolve(qobuz: Qobuz, entries: list[Entry], progress: Progress | None = None
     return results
 
 
-def _find(qobuz: Qobuz, entry: Entry, by_artist: dict[str, list[Candidate]]) -> tuple[Match | None, list[Candidate]]:
+def _artist_catalog(qobuz: Qobuz, artist: str) -> list[Candidate]:
+    for artist_id, name in qobuz.search_artists(artist):
+        if artist_similarity(artist, Candidate(id=0, title="", artists=[name])) >= CONFIDENT_ARTIST:
+            tracks: list[Candidate] = []
+            for album_id in qobuz.artist_album_ids(artist_id, max_albums=MAX_ALBUMS):
+                tracks += qobuz.album_tracks(album_id)
+            return tracks
+    return []
+
+
+def _find(qobuz: Qobuz, entry: Entry, by_artist: dict[str, list[Candidate]], catalog: dict[str, list[Candidate]]) -> tuple[Match | None, list[Candidate]]:
     title = strip_feat(entry.title) or entry.title
     artist = strip_feat(entry.artist)
     seen: list[Candidate] = []
@@ -91,6 +106,12 @@ def _find(qobuz: Qobuz, entry: Entry, by_artist: dict[str, list[Candidate]]) -> 
         if match:
             return match, []
         seen += by_artist[artist]
+        if artist not in catalog:
+            catalog[artist] = _artist_catalog(qobuz, artist)
+        match = pick_best(entry.title, entry.artist, catalog[artist])
+        if match:
+            return match, []
+        seen += catalog[artist]
     unique = list({c.id: c for c in seen}.values())
     return None, top_candidates(entry.title, unique)
 

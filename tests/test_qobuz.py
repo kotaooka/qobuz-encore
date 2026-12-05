@@ -196,3 +196,44 @@ def test_owner_id_as_string():
     client = make_client(app_id="999")
     client.login()
     assert [p["id"] for p in client.own_playlists()] == [1]
+
+
+@respx.mock
+def test_search_artists():
+    mock_login(respx)
+    body = {"artists": {"items": [{"id": 77, "name": "ナナヲアカリ"}, {"id": 78, "name": "Other"}]}}
+    respx.get(f"{API}/artist/search").mock(return_value=httpx.Response(200, json=body))
+    client = make_client(app_id="999")
+    client.login()
+    assert client.search_artists("ナナヲアカリ") == [(77, "ナナヲアカリ"), (78, "Other")]
+
+
+@respx.mock
+def test_artist_album_ids_paged_and_capped():
+    mock_login(respx)
+    page1 = {"id": 77, "albums": {"total": 3, "items": [{"id": "a1"}, {"id": "a2"}]}}
+    page2 = {"id": 77, "albums": {"total": 3, "items": [{"id": "a3"}]}}
+    route = respx.get(f"{API}/artist/get").mock(side_effect=[httpx.Response(200, json=page1), httpx.Response(200, json=page2)])
+    client = make_client(app_id="999")
+    client.login()
+    assert client.artist_album_ids(77, max_albums=10) == ["a1", "a2", "a3"]
+    params = parse_qs(route.calls[0].request.url.query.decode())
+    assert params["extra"] == ["albums"] and params["artist_id"] == ["77"]
+
+
+@respx.mock
+def test_album_tracks():
+    mock_login(respx)
+    body = {
+        "id": "a1",
+        "title": "DOPING",
+        "artist": {"id": 77, "name": "ナナヲアカリ"},
+        "tracks": {"items": [{"id": 5, "title": "FASHION", "version": None, "streamable": True, "performer": {"id": 77, "name": "ナナヲアカリ"}}]},
+    }
+    respx.get(f"{API}/album/get").mock(return_value=httpx.Response(200, json=body))
+    client = make_client(app_id="999")
+    client.login()
+    tracks = client.album_tracks("a1")
+    assert tracks[0].id == 5 and tracks[0].title == "FASHION"
+    assert tracks[0].artists == ["ナナヲアカリ"]
+    assert tracks[0].album == "DOPING"

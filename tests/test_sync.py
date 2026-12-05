@@ -212,3 +212,25 @@ def test_found_through_artist_search():
     result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
     assert [t.match.candidate.id for t in result.tracks] == [31, 32]
     assert [qq for qq in q.queries if qq[0] == "架空バンド"] == [("架空バンド", 50)]
+
+
+def test_found_by_walking_artist_albums():
+    q = FakeQobuz()
+    q.artists = {"架空バンド": [(9, "Other"), (7, "架空バンド")]}
+    q.albums = {7: {"a1": [c(41, "だらだらり", "架空バンド")], "a2": [c(42, "FASHION", "架空バンド")]}}
+    s = setlist()
+    s.entries = [Entry(1, "だらだらり", "架空バンド"), Entry(2, "FASHION", "架空バンド"), Entry(3, "無い曲", "架空バンド")]
+    result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
+    assert [t.match.candidate.id if t.match else None for t in result.tracks] == [41, 42, None]
+    assert q.queries.count(("albums", 7)) == 1
+    assert ("albums", 9) not in q.queries
+
+
+def test_album_walk_skipped_when_artist_not_found():
+    q = FakeQobuz()
+    q.artists = {"架空バンド": [(9, "全然違う人")]}
+    s = setlist()
+    s.entries = [Entry(1, "だらだらり", "架空バンド")]
+    result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
+    assert result.missing
+    assert not [x for x in q.queries if x[0] == "albums"]
