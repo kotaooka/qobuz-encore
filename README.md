@@ -2,7 +2,7 @@
 
 Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。
 
-- **チャート：** 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作り、毎日自動で更新します。どちらのチャートも [Billboard JAPAN](https://www.billboard-japan.com/) のサイトから読み取ります（US Hot 100 は Billboard JAPAN に載っている転載版です）
+- **チャート：** 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作り、毎日自動で更新します。どちらのチャートも [Billboard JAPAN](https://www.billboard-japan.com/) のサイトから読み取ります
 - **セトリ：** LiveFans のライブのページの URL を渡すと、そのライブのセットリストのプレイリストを作ります。スマホのブラウザからも作れます
 
 ## 使い方の流れ
