@@ -109,7 +109,7 @@ def test_setlist_creates_playlist_without_other_artists_and_repeats():
     result = sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
     assert result.action == "created"
     create = q.calls[0]
-    assert create[1] == "架空バンド TOUR 2026 2026-12-04"
+    assert create[1] == "架空バンド - 架空バンド TOUR 2026 - 架空ホール"
     replace = [call for call in q.calls if call[0] == "replace"][0]
     assert replace[2] == [21, 21]
     assert [t.entry.title for t in result.missing] == ["他人の名曲"]
@@ -134,12 +134,29 @@ def test_setlist_url_prefix_is_not_confused():
     assert len(q.playlists) == 2
 
 
-def test_setlist_name_without_duplicate_artist():
+def test_setlist_name_is_artist_live_venue():
     s = setlist()
     s.title = "TOUR 2026"
-    assert setlist_playlist_name(s) == "架空バンド TOUR 2026 2026-12-04"
+    assert setlist_playlist_name(s) == "架空バンド - TOUR 2026 - 架空ホール"
     s.title = "架空バンド"
-    assert setlist_playlist_name(s) == "架空バンド @ 架空ホール (東京都) 2026-12-04"
+    assert setlist_playlist_name(s) == "架空バンド - 架空ホール"
+    s.title = "TOUR 2026"
+    s.venue = ""
+    assert setlist_playlist_name(s) == "架空バンド - TOUR 2026"
+    s.venue = "Zepp Example (TOKYO)"
+    assert setlist_playlist_name(s) == "架空バンド - TOUR 2026 - Zepp Example (TOKYO)"
+    s.venue = "架空アリーナ (北海道)"
+    assert setlist_playlist_name(s) == "架空バンド - TOUR 2026 - 架空アリーナ"
+
+
+def test_setlist_rerun_renames_old_style_playlist():
+    q = FakeQobuz(SL_CATALOG)
+    sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    q.playlists[0]["name"] = "古い名前 2026-12-04"
+    q.calls.clear()
+    sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    assert q.playlists[0]["name"] == "架空バンド - 架空バンド TOUR 2026 - 架空ホール"
+    assert len(q.playlists) == 1
 
 
 class FailingReplace(FakeQobuz):

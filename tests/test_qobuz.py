@@ -237,3 +237,15 @@ def test_album_tracks():
     assert tracks[0].id == 5 and tracks[0].title == "FASHION"
     assert tracks[0].artists == ["ナナヲアカリ"]
     assert tracks[0].album == "DOPING"
+
+
+@respx.mock
+def test_update_playlist_sends_name_only_when_given():
+    mock_login(respx)
+    update = respx.post(f"{API}/playlist/update").mock(return_value=httpx.Response(200, json={"id": 55}))
+    client = make_client(app_id="999")
+    client.login()
+    client.update_playlist(55, "説明")
+    assert "name" not in parse_qs(update.calls.last.request.content.decode())
+    client.update_playlist(55, "説明", name="新しい名前")
+    assert parse_qs(update.calls.last.request.content.decode())["name"] == ["新しい名前"]

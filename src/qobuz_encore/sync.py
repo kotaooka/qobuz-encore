@@ -17,7 +17,7 @@ class Qobuz(Protocol):
     def album_tracks(self, album_id: str) -> list[Candidate]: ...
     def own_playlists(self) -> list[dict]: ...
     def create_playlist(self, name: str, description: str, public: bool) -> int: ...
-    def update_playlist(self, playlist_id: int, description: str) -> None: ...
+    def update_playlist(self, playlist_id: int, description: str, name: str | None = None) -> None: ...
     def replace_tracks(self, playlist_id: int, track_ids: list[int]) -> None: ...
 
 
@@ -158,13 +158,15 @@ def setlist_description(setlist: Setlist, now: datetime, missing: int) -> str:
     )
 
 
+_PREFECTURE = re.compile(r"\s*[（(](?:北海道|東京都|京都府|大阪府|.{2,3}県)[)）]\s*$")
+
+
 def setlist_playlist_name(setlist: Setlist) -> str:
+    artist = setlist.artist.strip()
     title = setlist.title.strip()
-    if not title or title == setlist.artist:
-        title = f"{setlist.artist} @ {setlist.venue}" if setlist.venue else setlist.artist
-    elif setlist.artist and setlist.artist not in title:
-        title = f"{setlist.artist} {title}"
-    return f"{title} {setlist.date}".strip()[:NAME_LIMIT]
+    venue = _PREFECTURE.sub("", setlist.venue).strip()
+    parts = [artist, "" if title == artist else title, venue]
+    return " - ".join(p for p in parts if p)[:NAME_LIMIT]
 
 
 def _write(qobuz: Qobuz, result: SyncResult, existing: dict | None, pending: str, description: str, public: bool) -> None:
@@ -178,7 +180,8 @@ def _write(qobuz: Qobuz, result: SyncResult, existing: dict | None, pending: str
         if (existing.get("description") or "") != pending:
             qobuz.update_playlist(result.playlist_id, pending)
     qobuz.replace_tracks(result.playlist_id, track_ids)
-    qobuz.update_playlist(result.playlist_id, description)
+    rename = existing is not None and existing.get("name") != result.playlist_name
+    qobuz.update_playlist(result.playlist_id, description, name=result.playlist_name if rename else None)
 
 
 def sync_chart(qobuz: Qobuz, chart: Chart, name: str, public: bool, force: bool, dry_run: bool, now: datetime | None = None, progress: Progress | None = None) -> SyncResult:

@@ -45,11 +45,13 @@ class FakeQobuz:
         self.playlists.append({"id": self._next_id, "name": name, "description": description})
         return self._next_id
 
-    def update_playlist(self, playlist_id, description):
+    def update_playlist(self, playlist_id, description, name=None):
         self.calls.append(("update", playlist_id, description))
         for p in self.playlists:
             if p["id"] == playlist_id:
                 p["description"] = description
+                if name is not None:
+                    p["name"] = name
 
     def replace_tracks(self, playlist_id, track_ids):
         self.calls.append(("replace", playlist_id, list(track_ids)))

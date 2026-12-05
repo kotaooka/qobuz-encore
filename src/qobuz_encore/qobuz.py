@@ -126,8 +126,11 @@ class QobuzClient:
         )
         return int(data["id"])
 
-    def update_playlist(self, playlist_id: int, description: str) -> None:
-        self._call("POST", "playlist/update", data={"playlist_id": playlist_id, "description": description})
+    def update_playlist(self, playlist_id: int, description: str, name: str | None = None) -> None:
+        data: dict[str, Any] = {"playlist_id": playlist_id, "description": description}
+        if name is not None:
+            data["name"] = name
+        self._call("POST", "playlist/update", data=data)
 
     def playlist_track_ids(self, playlist_id: int) -> list[int]:
         ids: list[int] = []
