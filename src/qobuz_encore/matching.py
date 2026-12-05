@@ -28,6 +28,7 @@ class Candidate:
     streamable: bool = True
     album: str = ""
     artist_ids: tuple[int, ...] = ()
+    artist_aliases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ def _artist_names(text: str) -> set[str]:
 def artist_similarity(query: str, candidate: Candidate) -> float:
     wanted = _artist_names(query)
     have: set[str] = set()
-    for artist in candidate.artists:
+    for artist in (*candidate.artists, *candidate.artist_aliases):
         have |= _artist_names(artist)
     best = 0.0
     for w in wanted:

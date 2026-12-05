@@ -132,3 +132,9 @@ def test_split_artists():
     assert split_artists("Fictional Singer Featuring Guest Rapper") == ["Fictional Singer"]
     assert split_artists("Band A, Band B & Band C") == ["Band A", "Band B", "Band C"]
     assert split_artists("Singer With Friend") == ["Singer", "Friend"]
+
+
+def test_artist_alias_matches_localized_name():
+    c = Candidate(1, "Snow Song", ["フィクショナル・シンガー"], artist_aliases=("fictional singer",))
+    m = pick_best("Snow Song", "Fictional Singer", [c])
+    assert m is not None and not m.low_confidence

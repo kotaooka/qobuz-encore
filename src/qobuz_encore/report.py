@@ -40,7 +40,7 @@ def text_summary(result: SyncResult, verbose: bool = False) -> str:
                 if t.artist_ids is not None:
                     lines.append(f"       アーティスト検索：{'ID ' + ', '.join(map(str, t.artist_ids)) if t.artist_ids else '同じ人が見つからない'}")
                 if t.seen:
-                    lines += [f"       候補：{c.title}{f' ({c.version})' if c.version else ''} / {', '.join(c.artists)}{f'［ID {", ".join(map(str, c.artist_ids))}］' if c.artist_ids else ''}{'' if c.streamable else '（Qobuz で再生できない曲）'}" for c in t.seen]
+                    lines += [f"       候補：{c.title}{f' ({c.version})' if c.version else ''} / {', '.join(c.artists)}{f'［ID {", ".join(map(str, c.artist_ids))}］' if c.artist_ids else ''}{f'［{", ".join(c.artist_aliases)}］' if c.artist_aliases else ''}{'' if c.streamable else '（Qobuz で再生できない曲）'}" for c in t.seen]
                 else:
                     lines.append("       候補：検索結果なし")
     if result.low_confidence:
