@@ -141,29 +141,24 @@ They update automatically every day with nothing to do. You can see the results 
 4. Paste the URL into the first field and the copied setlist into the "曲順" (song order) field, then press the green "Run workflow"
 
 > [!IMPORTANT]
-> **Paste the copied setlist to get the right song order.** LiveFans shuffles the song order on pages read by anything other than a browser. This tool reads the list of songs from the page and takes only the order from the setlist you copied. If you do not paste it, the songs are still added but not in concert order (the playlist description says so).
+> The "曲順" field can be left empty, but then the songs will not be in concert order. LiveFans shuffles the order for anything other than a browser.
 
 - Check "プレイリストを変えずに、照合の結果だけを見る" (only show the matching results without changing the playlist) to see which songs are found without creating a playlist
 - The playlist name is "Artist - Concert name - Venue" (example: `ナナヲアカリ - NANAOAKARI TOUR 2026「SIDE B」 - 梅田CLUB QUATTRO`). The date goes in the description
 - Every song is added, encores included. Medley songs are added one by one, and a song played twice is added twice. SE and MC are skipped
-- Running again with the same URL replaces the contents of the same playlist instead of creating a new one. Use this when the setlist is corrected later
-
-> [!NOTE]
-> **For concerts during a tour**, the setlist may be corrected later. Run again with the same URL after the tour ends to get the latest version.
+- Running again with the same URL replaces the contents of the same playlist (for example, when the setlist is corrected during a tour)
 
 ## When songs are not found
 
-These songs may be left out:
+- **Not on Qobuz:** if there is no version by the artist, only covers, the song is skipped
+- **Not released yet:** the song is added in the next update once it becomes available
+- **Artist cannot be confirmed:** a song with the same title by someone else is never added, to avoid mistakes
+- **Japanese accounts and the US chart:** some Western songs are not on Qobuz in Japan
 
-- **Songs not on Qobuz:** if only covers or other artists' songs are available, nothing is added
-- **New songs not released yet:** songs that are on Qobuz but cannot be played yet are skipped. They are added in the next update once they become available
-- **Songs whose artist cannot be confirmed:** Qobuz in Japan shows the names of Western artists in katakana (Mariah Carey → マライア・キャリー, for example). The tool then compares the Latin form Qobuz keeps (mariah-carey for Mariah Carey), and skips the song if the artist cannot be confirmed. A song with the same title by a different artist is never added, to avoid mistakes
-- **Covers (setlists):** if Qobuz does not have the performing artist's version, the song is treated as not found
-- **Japanese accounts and the US chart:** with a Japanese account, some US chart songs may not be on Qobuz
+## More information
 
-Differences such as full-width and half-width characters, how `feat.` is written, and subtitles in brackets are normalized before comparing. Original versions are preferred over karaoke and instrumental ones.
-
-## Customizing
+<details>
+<summary><b>Customizing</b></summary>
 
 Register these in your repository under Settings → Secrets and variables → Actions → "Variables" tab → "New repository variable".
 
@@ -175,7 +170,10 @@ Register these in your repository under Settings → Secrets and variables → A
 
 Chart playlists are found by name. If you change the name, the next run creates a new playlist (the old one stays).
 
-## Troubleshooting
+</details>
+
+<details>
+<summary><b>Troubleshooting</b></summary>
 
 **"Qobuz の認証に失敗しました" (Qobuz authentication failed)**
 
@@ -197,7 +195,10 @@ The Qobuz web player may have changed. Please report it in an [Issue](https://gi
 
 Register by hand as described under step 3 of "First-time setup" ("To register by hand without the script").
 
-## Using it on a PC
+</details>
+
+<details>
+<summary><b>Using it on a PC</b></summary>
 
 You can also run it from the command line on a PC, without GitHub. Install [uv](https://docs.astral.sh/uv/), then run this in PowerShell:
 
@@ -245,7 +246,10 @@ uv tool install --force git+https://github.com/kotaooka/qobuz-playlist-maker
 
 Other options, JSON output, and exit codes are described (in Japanese) in [docs/reference.md](docs/reference.md).
 
-## What is sent, and how often
+</details>
+
+<details>
+<summary><b>What is sent, and how often</b></summary>
 
 | Destination | What is sent | Interval |
 |---|---|---|
@@ -255,6 +259,8 @@ Other options, JSON output, and exit codes are described (in Japanese) in [docs/
 
 - The User-Agent is `qobuz-playlist-maker/<version> (+https://github.com/kotaooka/qobuz-playlist-maker)`
 - No usage analytics or telemetry
+
+</details>
 
 ## License
 
