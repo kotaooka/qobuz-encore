@@ -1,0 +1,38 @@
+name: livefans
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "LiveFans のライブのページの URL（例：https://www.livefans.jp/events/1973415）"
+        type: string
+        required: true
+      dry_run:
+        description: "プレイリストを変えずに、照合の結果だけを見る"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  setlist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QOBUZ_USER_ID: ${{ secrets.QOBUZ_USER_ID }}
+      QOBUZ_AUTH_TOKEN: ${{ secrets.QOBUZ_AUTH_TOKEN }}
+      QOBUZ_APP_ID: ${{ secrets.QOBUZ_APP_ID }}
+      QOBUZ_ENCORE_PUBLIC: ${{ vars.QOBUZ_ENCORE_PUBLIC }}
+      EVENT_URL: ${{ inputs.url }}
+      DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked --no-dev
+      - name: Create playlist
+        run: uv run --no-sync qobuz-encore livefans "$EVENT_URL" $DRY_RUN

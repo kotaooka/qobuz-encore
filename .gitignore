@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+CLAUDE.local.md
+.claude/settings.local.json
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
