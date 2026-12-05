@@ -3,8 +3,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Protocol
 
-from qobuz_encore.matching import CONFIDENT_ARTIST, TITLE_MIN, Candidate, Match, artist_similarity, pick_best, split_artists, strip_feat, title_similarity, top_candidates
-from qobuz_encore.models import Chart, Entry, Setlist
+from qobuz_playlist_maker.matching import CONFIDENT_ARTIST, TITLE_MIN, Candidate, Match, artist_similarity, pick_best, split_artists, strip_feat, title_similarity, top_candidates
+from qobuz_playlist_maker.models import Chart, Entry, Setlist
 
 NAME_LIMIT = 120
 _CHART_DATE = re.compile(r"（(\d{4}-\d{2}-\d{2}) 公開）")
@@ -177,7 +177,7 @@ def _stamp(now: datetime) -> str:
 
 def chart_description(chart: Chart, now: datetime, missing: int) -> str:
     return (
-        f"{chart.name}（{chart.chart_date} 公開）を qobuz-encore で自動更新。"
+        f"{chart.name}（{chart.chart_date} 公開）を qobuz-playlist-maker で自動更新。"
         f"更新：{_stamp(now)}／見つからなかった曲：{missing}／出典：{chart.url}"
     )
 
@@ -188,7 +188,7 @@ HIDDEN_NOTE = "開催期間中のセトリのため、曲順がライブの順�
 def setlist_description(setlist: Setlist, now: datetime, missing: int) -> str:
     return (
         f"{setlist.artist} {setlist.date} {setlist.venue} のセットリスト（LiveFans: {setlist.url} ）。"
-        f"qobuz-encore で作成。更新：{_stamp(now)}／見つからなかった曲：{missing}"
+        f"qobuz-playlist-maker で作成。更新：{_stamp(now)}／見つからなかった曲：{missing}"
         + (f"／{HIDDEN_NOTE}" if setlist.hidden else "")
     )
 
@@ -232,7 +232,7 @@ def sync_chart(qobuz: Qobuz, chart: Chart, name: str, public: bool, force: bool,
     result.tracks = resolve(qobuz, chart.entries, max_albums=CHART_MAX_ALBUMS, progress=progress)
     if dry_run:
         return result
-    pending = f"{chart.name} を qobuz-encore で更新中（{_stamp(now)}）"
+    pending = f"{chart.name} を qobuz-playlist-maker で更新中（{_stamp(now)}）"
     _write(qobuz, result, existing, pending, chart_description(chart, now, len(result.missing)), public)
     return result
 

@@ -1,6 +1,6 @@
 [project]
-name = "qobuz-encore"
-version = "0.1.2"
+name = "qobuz-playlist-maker"
+version = "0.2.0"
 description = "Billboard のチャートと LiveFans のセトリから Qobuz のプレイリストを作る"
 readme = "README.md"
 license = "MIT"
@@ -11,10 +11,10 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/kotaooka/qobuz-encore"
+Repository = "https://github.com/kotaooka/qobuz-playlist-maker"
 
 [project.scripts]
-qobuz-encore = "qobuz_encore.cli:main"
+qobuz-playlist-maker = "qobuz_playlist_maker.cli:main"
 
 [dependency-groups]
 dev = [
@@ -27,7 +27,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/qobuz_encore"]
+packages = ["src/qobuz_playlist_maker"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

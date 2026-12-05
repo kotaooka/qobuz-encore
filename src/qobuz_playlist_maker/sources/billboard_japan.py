@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
-from qobuz_encore.errors import EncoreError
-from qobuz_encore.models import Chart, Entry
+from qobuz_playlist_maker.errors import AppError
+from qobuz_playlist_maker.models import Chart, Entry
 
 BASE = "https://www.billboard-japan.com/charts/detail?a="
 
@@ -38,7 +38,7 @@ def parse_chart(html: str, chart: ChartDef) -> Chart:
     date_node = tree.css_first("p.date")
     match = _DATE.search(_text(date_node))
     if not match:
-        raise EncoreError(f"{chart.name} の公開日を読み取れません（{chart.url}）。ページの作りが変わった可能性があります。Issue で知らせてください")
+        raise AppError(f"{chart.name} の公開日を読み取れません（{chart.url}）。ページの作りが変わった可能性があります。Issue で知らせてください")
     year, month, day = (int(x) for x in match.groups())
     chart_date = f"{year:04d}-{month:02d}-{day:02d}"
 
@@ -51,6 +51,6 @@ def parse_chart(html: str, chart: ChartDef) -> Chart:
         entries.append(Entry(position=len(entries) + 1, title=title, artist=artist))
 
     if not entries:
-        raise EncoreError(f"{chart.name} の曲を読み取れません（{chart.url}）。ページの作りが変わった可能性があります。Issue で知らせてください")
+        raise AppError(f"{chart.name} の曲を読み取れません（{chart.url}）。ページの作りが変わった可能性があります。Issue で知らせてください")
 
     return Chart(key=chart.key, name=chart.name, chart_date=chart_date, url=chart.url, entries=entries)

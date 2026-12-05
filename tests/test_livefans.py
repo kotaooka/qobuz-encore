@@ -1,7 +1,7 @@
 import pytest
 
-from qobuz_encore.errors import EncoreError, UsageError
-from qobuz_encore.sources.livefans import normalize_event_url, parse_event
+from qobuz_playlist_maker.errors import AppError, UsageError
+from qobuz_playlist_maker.sources.livefans import normalize_event_url, parse_event
 
 URL = "https://www.livefans.jp/events/1000001"
 
@@ -74,7 +74,7 @@ def test_alternative_layout(fixture_text):
 
 
 def test_empty_setlist_is_an_error(fixture_text):
-    with pytest.raises(EncoreError, match="セットリスト"):
+    with pytest.raises(AppError, match="セットリスト"):
         parse_event(fixture_text("livefans_event_empty.html"), URL)
 
 

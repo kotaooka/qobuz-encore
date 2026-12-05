@@ -23,7 +23,7 @@ jobs:
       QOBUZ_USER_ID: ${{ secrets.QOBUZ_USER_ID }}
       QOBUZ_AUTH_TOKEN: ${{ secrets.QOBUZ_AUTH_TOKEN }}
       QOBUZ_APP_ID: ${{ secrets.QOBUZ_APP_ID }}
-      QOBUZ_ENCORE_PUBLIC: ${{ vars.QOBUZ_ENCORE_PUBLIC }}
+      QOBUZ_PLAYLIST_MAKER_PUBLIC: ${{ vars.QOBUZ_PLAYLIST_MAKER_PUBLIC }}
       EVENT_URL: ${{ inputs.url }}
       DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
     steps:
@@ -35,4 +35,4 @@ jobs:
           python-version: "3.13"
       - run: uv sync --locked --no-dev
       - name: Create playlist
-        run: uv run --no-sync qobuz-encore livefans "$EVENT_URL" $DRY_RUN
+        run: uv run --no-sync qobuz-playlist-maker livefans "$EVENT_URL" $DRY_RUN

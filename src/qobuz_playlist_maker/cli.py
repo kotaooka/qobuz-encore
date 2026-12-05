@@ -6,15 +6,15 @@ from typing import Callable, Mapping, TextIO
 
 import httpx
 
-from qobuz_encore import REPO_URL, __version__
-from qobuz_encore.errors import EncoreError, UsageError
-from qobuz_encore.http import Throttle, fetch_text, new_client
-from qobuz_encore.models import Entry
-from qobuz_encore.qobuz import QobuzClient
-from qobuz_encore.report import markdown_summary, text_summary, to_json
-from qobuz_encore.sources.billboard_japan import CHARTS, parse_chart
-from qobuz_encore.sources.livefans import normalize_event_url, parse_event
-from qobuz_encore.sync import TrackResult, sync_chart, sync_setlist
+from qobuz_playlist_maker import REPO_URL, __version__
+from qobuz_playlist_maker.errors import AppError, UsageError
+from qobuz_playlist_maker.http import Throttle, fetch_text, new_client
+from qobuz_playlist_maker.models import Entry
+from qobuz_playlist_maker.qobuz import QobuzClient
+from qobuz_playlist_maker.report import markdown_summary, text_summary, to_json
+from qobuz_playlist_maker.sources.billboard_japan import CHARTS, parse_chart
+from qobuz_playlist_maker.sources.livefans import normalize_event_url, parse_event
+from qobuz_playlist_maker.sync import TrackResult, sync_chart, sync_setlist
 
 
 @dataclass(frozen=True)
@@ -35,8 +35,8 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         user_id=(env.get("QOBUZ_USER_ID") or "").strip(),
         auth_token=(env.get("QOBUZ_AUTH_TOKEN") or "").strip(),
         app_id=(env.get("QOBUZ_APP_ID") or "").strip() or None,
-        public=_truthy(env.get("QOBUZ_ENCORE_PUBLIC")),
-        names={key: (env.get(f"QOBUZ_ENCORE_NAME_{key.upper()}") or "").strip() or chart.name for key, chart in CHARTS.items()},
+        public=_truthy(env.get("QOBUZ_PLAYLIST_MAKER_PUBLIC")),
+        names={key: (env.get(f"QOBUZ_PLAYLIST_MAKER_NAME_{key.upper()}") or "").strip() or chart.name for key, chart in CHARTS.items()},
     )
 
 
@@ -51,11 +51,11 @@ QobuzFactory = Callable[[httpx.Client, Throttle, Settings], object]
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="qobuz-encore",
+        prog="qobuz-playlist-maker",
         description="Billboard のチャートと LiveFans のセトリから Qobuz のプレイリストを作る",
         epilog=f"環境変数 QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN が必要です（--fetch-only を除く）。詳しくは {REPO_URL}",
     )
-    parser.add_argument("--version", action="version", version=f"qobuz-encore {__version__}")
+    parser.add_argument("--version", action="version", version=f"qobuz-playlist-maker {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="<command>")
 
     def common(p: argparse.ArgumentParser) -> None:
@@ -131,7 +131,7 @@ def _run(args: argparse.Namespace, env: Mapping[str, str], out: TextIO, err: Tex
             return 0
 
         if not settings.user_id or not settings.auth_token:
-            raise EncoreError(
+            raise AppError(
                 "Qobuz の認証情報がありません。環境変数 QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN を設定してください"
                 f"（取り出し方は README の「Qobuz のユーザー ID とトークンを控える」：{REPO_URL}）"
             )
@@ -173,11 +173,11 @@ def main(
         return int(exc.code) if isinstance(exc.code, int) else 2
     if args.command is None:
         parser.print_usage(err)
-        print("qobuz-encore: エラー：コマンド（chart か livefans）を指定してください。使い方は qobuz-encore --help", file=err)
+        print("qobuz-playlist-maker: エラー：コマンド（chart か livefans）を指定してください。使い方は qobuz-playlist-maker --help", file=err)
         return 2
     try:
         return _run(args, os.environ if env is None else env, out, err, throttle or Throttle(), qobuz_factory)
-    except EncoreError as exc:
+    except AppError as exc:
         print(f"エラー：{exc}", file=err)
         return exc.exit_code
     except KeyboardInterrupt:

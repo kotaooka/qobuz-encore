@@ -1,6 +1,6 @@
 import pytest
 
-from qobuz_encore.matching import Candidate, normalize, pick_best, score, split_artists
+from qobuz_playlist_maker.matching import Candidate, normalize, pick_best, score, split_artists
 
 
 def cand(id, title, artist, version="", streamable=True, album_artist=None):

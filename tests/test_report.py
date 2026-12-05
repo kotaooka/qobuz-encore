@@ -3,9 +3,9 @@ from datetime import datetime, timezone
 
 from fakes import FakeQobuz, c
 
-from qobuz_encore.models import Chart, Entry
-from qobuz_encore.report import markdown_summary, text_summary, to_json
-from qobuz_encore.sync import sync_chart
+from qobuz_playlist_maker.models import Chart, Entry
+from qobuz_playlist_maker.report import markdown_summary, text_summary, to_json
+from qobuz_playlist_maker.sync import sync_chart
 
 NOW = datetime(2026, 12, 5, tzinfo=timezone.utc)
 

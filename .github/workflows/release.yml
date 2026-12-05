@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.repository == 'kotaooka/qobuz-encore'
+    if: github.repository == 'kotaooka/qobuz-playlist-maker'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -5,9 +5,9 @@ import pytest
 import respx
 from fakes import FakeQobuz, c
 
-from qobuz_encore import __version__
-from qobuz_encore.cli import main
-from qobuz_encore.http import Throttle
+from qobuz_playlist_maker import __version__
+from qobuz_playlist_maker.cli import main
+from qobuz_playlist_maker.http import Throttle
 
 JP_URL = "https://www.billboard-japan.com/charts/detail?a=hot100"
 LF_URL = "https://www.livefans.jp/events/1000001"
@@ -42,7 +42,7 @@ def test_no_command_is_usage_error(capsys):
 def test_help_ends_with_repo_url(capsys):
     with pytest.raises(SystemExit):
         main(["--help"], env={})
-    assert "https://github.com/kotaooka/qobuz-encore" in capsys.readouterr().out.strip().splitlines()[-1]
+    assert "https://github.com/kotaooka/qobuz-playlist-maker" in capsys.readouterr().out.strip().splitlines()[-1]
 
 
 @respx.mock
@@ -115,7 +115,7 @@ def test_livefans_dry_run_json_and_summary(capsys, fixture_text, tmp_path):
 def test_chart_settings_from_env(capsys, fixture_text):
     respx.get(JP_URL).mock(return_value=httpx.Response(200, text=fixture_text("billboard_japan_hot100.html")))
     q = FakeQobuz({})
-    env = dict(ENV, QOBUZ_ENCORE_PUBLIC="true", QOBUZ_ENCORE_NAME_JP="私のチャート")
+    env = dict(ENV, QOBUZ_PLAYLIST_MAKER_PUBLIC="true", QOBUZ_PLAYLIST_MAKER_NAME_JP="私のチャート")
     code, out, err, _ = run(["chart", "jp"], capsys, env=env, qobuz=q)
     assert code == 0
     assert q.calls[0][0] == "create"
@@ -126,13 +126,13 @@ def test_chart_settings_from_env(capsys, fixture_text):
 
 @respx.mock
 def test_qobuz_error_exit_1(capsys, fixture_text):
-    from qobuz_encore.errors import EncoreError
+    from qobuz_playlist_maker.errors import AppError
 
     respx.get(JP_URL).mock(return_value=httpx.Response(200, text=fixture_text("billboard_japan_hot100.html")))
 
     class Broken(FakeQobuz):
         def own_playlists(self):
-            raise EncoreError("Qobuz の認証に失敗しました。QOBUZ_AUTH_TOKEN を更新してください")
+            raise AppError("Qobuz の認証に失敗しました。QOBUZ_AUTH_TOKEN を更新してください")
 
     code, out, err, _ = run(["chart", "jp"], capsys, env=ENV, qobuz=Broken())
     assert code == 1
