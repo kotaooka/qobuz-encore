@@ -9,6 +9,19 @@ on:
         description: "チャートが前回と同じでも入れ替える"
         type: boolean
         default: false
+      which:
+        description: "動かすチャート"
+        type: choice
+        options: [both, jp, us]
+        default: both
+      dry_run:
+        description: "プレイリストを変えずに、照合の結果だけを見る"
+        type: boolean
+        default: false
+      verbose:
+        description: "見つからなかった曲の候補とアーティストの ID をログに出す"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,12 +42,15 @@ jobs:
       QOBUZ_ENCORE_NAME_JP: ${{ vars.QOBUZ_ENCORE_NAME_JP }}
       QOBUZ_ENCORE_NAME_US: ${{ vars.QOBUZ_ENCORE_NAME_US }}
       FORCE: ${{ inputs.force && '--force' || '' }}
+      DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+      VERBOSE: ${{ inputs.verbose && '--verbose' || '' }}
+      WHICH: ${{ inputs.which || 'both' }}
     steps:
       - name: Check secrets
         id: check
         run: |
           if [ -z "$QOBUZ_USER_ID" ] || [ -z "$QOBUZ_AUTH_TOKEN" ]; then
-            echo "::notice::Secrets の QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN が未登録のため、何もしません（README の「GitHub Actions で自動更新する」）"
+            echo "::notice::Secrets の QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN が未登録のため、何もしません（README の「はじめの設定」）"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -53,6 +69,9 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         run: |
           status=0
-          uv run --no-sync qobuz-encore chart jp $FORCE || status=1
-          uv run --no-sync qobuz-encore chart us $FORCE || status=1
+          for chart in jp us; do
+            if [ "$WHICH" = "both" ] || [ "$WHICH" = "$chart" ]; then
+              uv run --no-sync qobuz-encore chart "$chart" $FORCE $DRY_RUN $VERBOSE || status=1
+            fi
+          done
           exit $status

@@ -56,3 +56,19 @@ def test_verbose_marks_unstreamable_candidates():
     q = FakeQobuz({"配信前": [c(1, "配信前の曲", "A", streamable=False)]})
     r = sync_chart(q, chart, name="x", public=False, force=False, dry_run=True, now=NOW)
     assert "候補：配信前の曲 / A（Qobuz で再生できない曲）" in text_summary(r, verbose=True)
+
+
+def test_verbose_shows_artist_ids():
+    chart = Chart("us", "Billboard US Hot 100", "2026-12-02", "https://example.invalid/c", [Entry(1, "Snow Song", "Fictional Singer")])
+    q = FakeQobuz({"Snow Song": [c(2, "Snow Song", "ベツノ・ヒト", artist_ids=(501,))]})
+    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    text = text_summary(sync_chart(q, chart, name="x", public=False, force=False, dry_run=True, now=NOW), verbose=True)
+    assert "アーティスト検索：ID 500" in text
+    assert "候補：Snow Song / ベツノ・ヒト［ID 501］" in text
+
+
+def test_verbose_shows_artist_not_found():
+    chart = Chart("us", "Billboard US Hot 100", "2026-12-02", "https://example.invalid/c", [Entry(1, "Snow Song", "Nobody Known")])
+    q = FakeQobuz()
+    text = text_summary(sync_chart(q, chart, name="x", public=False, force=False, dry_run=True, now=NOW), verbose=True)
+    assert "アーティスト検索：同じ人が見つからない" in text

@@ -154,6 +154,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
 
 GitHub は、60 日間更新の無いリポジトリで、定期実行を自動で止めます。「Actions」タブ →「chart」を開き、表示される「Enable workflow」を押してください。
 
+**見つからない曲の理由を知りたい**
+
+「Actions」タブ →「chart」→「Run workflow」で、「プレイリストを変えずに、照合の結果だけを見る」と「見つからなかった曲の候補とアーティストの ID をログに出す」にチェックを入れて動かします。実行のログに、曲ごとの候補が出ます。
+
 **「app_id を取得できませんでした」と出る**
 
 Qobuz の Web プレイヤーが変わった可能性があります。[Issue](https://github.com/kotaooka/qobuz-encore/issues) で知らせてください。

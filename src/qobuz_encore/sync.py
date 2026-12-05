@@ -26,6 +26,7 @@ class TrackResult:
     entry: Entry
     match: Match | None
     seen: list[Candidate] = field(default_factory=list)
+    artist_ids: list[int] | None = None
 
 
 @dataclass
@@ -114,7 +115,7 @@ def resolve(qobuz: Qobuz, entries: list[Entry], max_albums: int = CHART_MAX_ALBU
         if key not in cache:
             cache[key] = _find(qobuz, entry, by_artist, artist_ids, catalogs, max_albums)
         match, seen = cache[key]
-        result = TrackResult(entry=entry, match=match, seen=[] if match else seen)
+        result = TrackResult(entry=entry, match=match, seen=[] if match else seen, artist_ids=None if match else artist_ids.get(strip_feat(entry.artist)))
         results.append(result)
         if progress:
             progress(i, len(entries), result)
