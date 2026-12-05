@@ -38,7 +38,7 @@ def text_summary(result: SyncResult, verbose: bool = False) -> str:
             lines.append(f"  {t.entry.position}. {t.entry.title} / {t.entry.artist}{_label(t)}")
             if verbose:
                 if t.seen:
-                    lines += [f"       候補：{c.title}{f' ({c.version})' if c.version else ''} / {', '.join(c.artists)}" for c in t.seen]
+                    lines += [f"       候補：{c.title}{f' ({c.version})' if c.version else ''} / {', '.join(c.artists)}{'' if c.streamable else '（Qobuz で再生できない曲）'}" for c in t.seen]
                 else:
                     lines.append("       候補：検索結果なし")
     if result.low_confidence:

@@ -49,3 +49,10 @@ def test_markdown_escapes_pipes():
     md = markdown_summary(result())
     assert md.startswith("## ")
     assert r"| 2 | 見つからない\|曲 | B |" in md
+
+
+def test_verbose_marks_unstreamable_candidates():
+    chart = Chart("jp", "Billboard JAPAN Hot 100", "2026-12-02", "https://example.invalid/c", [Entry(1, "配信前の曲", "A")])
+    q = FakeQobuz({"配信前": [c(1, "配信前の曲", "A", streamable=False)]})
+    r = sync_chart(q, chart, name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert "候補：配信前の曲 / A（Qobuz で再生できない曲）" in text_summary(r, verbose=True)

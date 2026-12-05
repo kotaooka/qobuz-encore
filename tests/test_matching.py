@@ -14,6 +14,9 @@ def cand(id, title, artist, version="", streamable=True, album_artist=None):
         ("Choosin' Texas", "choosintexas"),
         ("Choosin’ Texas", "choosintexas"),
         ("ひかりの粒 (feat. 架空シンガー)", "ひかりの粒"),
+        ("ひかりの粒 feat.架空シンガー", "ひかりの粒"),
+        ("ひかりの粒 feat. 架空シンガー", "ひかりの粒"),
+        ("Feather Song", "feathersong"),
         ("Song Title [Remastered]", "songtitle"),
         ("Rock & Roll", "rockandroll"),
         ("  空白  ", "空白"),
@@ -110,3 +113,8 @@ def test_short_unrelated_artist_rejected():
 def test_symbol_only_title():
     best = pick_best("!!!", "架空バンド", [cand(1, "!!!", "架空バンド"), cand(2, "???", "架空バンド")])
     assert best is not None and best.candidate.id == 1
+
+
+def test_feat_without_space_matches_bracketed_feat():
+    m = pick_best("ひかりの粒 feat.架空シンガー", "テスト楽団", [cand(1, "ひかりの粒 (feat. 架空シンガー)", "テスト楽団")])
+    assert m is not None and not m.low_confidence

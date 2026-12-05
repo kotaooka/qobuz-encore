@@ -9,7 +9,7 @@ CONFIDENT_TITLE = 0.9
 CONFIDENT_ARTIST = 0.75
 ALT_VERSION_PENALTY = 0.15
 
-_FEAT = re.compile(r"[\(\[（［]\s*(feat\.?|featuring|ft\.)[^\)\]）］]*[\)\]）］]|\s(feat\.?|featuring|ft\.)\s.*$", re.IGNORECASE)
+_FEAT = re.compile(r"[\(\[（［]\s*(feat\.?|featuring|ft\.)[^\)\]）］]*[\)\]）］]|\s(feat\.|ft\.)\s*\S.*$|\s(feat|featuring)\s.*$", re.IGNORECASE)
 _BRACKETS = re.compile(r"[\(\[（［【〔][^\)\]）］】〕]*[\)\]）］】〕]")
 _ARTIST_SPLIT = re.compile(r"\s*(?:,|&|、|，|×|/|＆|\sx\s|\sfeat\.?\s|\sfeaturing\s|\sft\.\s|\swith\s|\sand\s)\s*", re.IGNORECASE)
 _ALT_VERSION = re.compile(r"karaoke|カラオケ|instrumental|インスト|off\s*vocal|backing\s*track", re.IGNORECASE)
