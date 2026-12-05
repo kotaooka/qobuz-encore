@@ -109,12 +109,17 @@ def resolve(qobuz: Qobuz, entries: list[Entry], max_albums: int = CHART_MAX_ALBU
     cache: dict[tuple[str, str], tuple[Match | None, list[Candidate]]] = {}
     by_artist: dict[str, list[Candidate]] = {}
     artist_ids: dict[str, list[int]] = {}
+    learned: dict[str, list[int]] = {}
     catalogs: dict[str, ArtistCatalog] = {}
     for i, entry in enumerate(entries, 1):
         key = (entry.title, entry.artist)
         if key not in cache:
-            cache[key] = _find(qobuz, entry, by_artist, artist_ids, catalogs, max_albums)
+            cache[key] = _find(qobuz, entry, by_artist, artist_ids, learned, catalogs, max_albums)
         match, seen = cache[key]
+        if match and match.candidate.artist_ids:
+            known = learned.setdefault(strip_feat(entry.artist), [])
+            if match.candidate.artist_ids[0] not in known:
+                known.append(match.candidate.artist_ids[0])
         result = TrackResult(entry=entry, match=match, seen=[] if match else seen, artist_ids=None if match else artist_ids.get(strip_feat(entry.artist)))
         results.append(result)
         if progress:
@@ -127,29 +132,31 @@ def _find(
     entry: Entry,
     by_artist: dict[str, list[Candidate]],
     artist_ids: dict[str, list[int]],
+    learned: dict[str, list[int]],
     catalogs: dict[str, "ArtistCatalog"],
     max_albums: int,
 ) -> tuple[Match | None, list[Candidate]]:
     title = strip_feat(entry.title) or entry.title
     artist = strip_feat(entry.artist)
     seen: list[Candidate] = []
+    known = learned.get(artist, [])
     for query in (f"{title} {artist}".strip(), title):
         found_items = qobuz.search_tracks(query, limit=SEARCH_LIMIT)
         seen += found_items
         if artist:
-            match = pick_best(entry.title, entry.artist, found_items)
+            match = pick_best(entry.title, entry.artist, found_items, known)
             if match:
                 return match, []
     if artist:
         if artist not in by_artist:
             by_artist[artist] = qobuz.search_tracks(artist, limit=ARTIST_LIMIT)
-        match = pick_best(entry.title, entry.artist, by_artist[artist])
+        match = pick_best(entry.title, entry.artist, by_artist[artist], known)
         if match:
             return match, []
         seen += by_artist[artist]
         if artist not in artist_ids:
             artist_ids[artist] = find_artist_ids(qobuz, artist)
-        ids = artist_ids[artist]
+        ids = [*known, *(i for i in artist_ids[artist] if i not in known)]
         if ids:
             match = pick_best(entry.title, entry.artist, seen, ids)
             if match:

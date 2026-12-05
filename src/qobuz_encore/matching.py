@@ -77,8 +77,9 @@ def title_similarity(query: str, candidate: Candidate) -> float:
 
 def _artist_names(text: str) -> set[str]:
     nfkc = unicodedata.normalize("NFKC", text or "")
-    names = {_alnum(nfkc.lower())}
-    names.update(_alnum(part.lower()) for part in _ARTIST_SPLIT.split(nfkc))
+    parts = [nfkc, *_ARTIST_SPLIT.split(nfkc)]
+    names = {_alnum(part.lower()) for part in parts}
+    names.update("".join(sorted(_alnum(w) for w in part.lower().split())) for part in parts if len(part.split()) > 1)
     return {n for n in names if n}
 
 

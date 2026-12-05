@@ -334,3 +334,13 @@ def test_album_walk_uses_localized_artist():
     q.albums = {500: {"a1": ("Winter", [c(7, "Hidden Song", "フィクショナル・シンガー", artist_ids=(500,))])}}
     result = sync_chart(q, us_chart(Entry(1, "Hidden Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
     assert [t.match.candidate.id for t in result.matched] == [7]
+
+
+def test_artist_id_learned_from_earlier_match():
+    q = FakeQobuz({
+        "First Song": [c(1, "First Song", "フィクショナル・シンガー", artist_ids=(500,), artist_aliases=("fictional singer",))],
+        "Compiled Song": [c(2, "Compiled Song", "フィクショナル・シンガー", artist_ids=(500, 9), artist_aliases=("various artists",))],
+    })
+    ch = us_chart(Entry(1, "First Song", "Fictional Singer"), Entry(2, "Compiled Song", "Fictional Singer"))
+    result = sync_chart(q, ch, name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert [t.match.candidate.id for t in result.matched] == [1, 2]

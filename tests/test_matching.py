@@ -138,3 +138,8 @@ def test_artist_alias_matches_localized_name():
     c = Candidate(1, "Snow Song", ["フィクショナル・シンガー"], artist_aliases=("fictional singer",))
     m = pick_best("Snow Song", "Fictional Singer", [c])
     assert m is not None and not m.low_confidence
+
+
+def test_artist_alias_in_other_word_order():
+    c = Candidate(1, "Snow Song", ["フィクショナル・ベイビー"], artist_aliases=("baby fictional",))
+    assert pick_best("Snow Song", "Fictional Baby", [c]) is not None
