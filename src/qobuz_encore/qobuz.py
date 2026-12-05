@@ -1,0 +1,159 @@
+"""Qobuz の API（非公式な使い方）。
+
+Qobuz は新しい開発者に公式の API を提供していない。既存の OSS（streamrip など）と同じく、
+Web プレイヤー（play.qobuz.com）の app_id と、利用者自身の認証トークンで呼び出す。
+app_id はリポジトリに入れず、実行のたびに取得する（または環境変数 QOBUZ_APP_ID で渡す）。
+"""
+
+import re
+from typing import Any
+
+import httpx
+
+from qobuz_encore.errors import EncoreError
+from qobuz_encore.http import Throttle
+from qobuz_encore.matching import Candidate
+
+API = "https://www.qobuz.com/api.json/0.2"
+PLAYER = "https://play.qobuz.com"
+CHUNK = 50  # 1 回の追加・削除で送る曲の数
+PAGE = 500  # 一覧の 1 回の取得数
+
+_BUNDLE = re.compile(r'<script[^>]+src="(/resources/[^"]+/bundle\.js)"')
+_APP_ID = re.compile(r'production:\{api:\{appId:"(\d{6,12})"')
+
+_AUTH_HINT = (
+    "Qobuz の認証に失敗しました。QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN が正しいか確かめてください。"
+    "トークンの期限が切れた可能性があります。README の「トークンの取り直し」の手順で QOBUZ_AUTH_TOKEN を更新してください"
+)
+
+
+class QobuzClient:
+    def __init__(self, client: httpx.Client, throttle: Throttle, user_id: str, auth_token: str, app_id: str | None = None):
+        self._http = client
+        self._throttle = throttle
+        self._user_id = str(user_id)
+        self._token = auth_token
+        self.app_id = app_id or None
+        self.owner_id: int | None = None
+
+    # ---- 準備 ----
+
+    def _fetch_app_id(self) -> str:
+        hint = "Qobuz の Web プレイヤーから app_id を取得できませんでした。Qobuz 側の変更の可能性があります。環境変数 QOBUZ_APP_ID で指定するか、Issue で知らせてください"
+        try:
+            self._throttle.wait(PLAYER)
+            page = self._http.get(f"{PLAYER}/login")
+            match = _BUNDLE.search(page.text)
+            if page.status_code != 200 or not match:
+                raise EncoreError(hint)
+            self._throttle.wait(PLAYER)
+            bundle = self._http.get(PLAYER + match.group(1))
+        except httpx.HTTPError as exc:
+            raise EncoreError(f"{hint}（{type(exc).__name__}）") from exc
+        app = _APP_ID.search(bundle.text) if bundle.status_code == 200 else None
+        if not app:
+            raise EncoreError(hint)
+        return app.group(1)
+
+    def login(self) -> None:
+        if not self.app_id:
+            self.app_id = self._fetch_app_id()
+        data = self._call("GET", "user/login", params={"user_id": self._user_id, "user_auth_token": self._token, "app_id": self.app_id}, auth=False)
+        self._token = data.get("user_auth_token") or self._token
+        user = data.get("user") or {}
+        self.owner_id = int(user["id"]) if user.get("id") is not None else int(self._user_id)
+
+    # ---- 共通 ----
+
+    def _call(self, method: str, path: str, params: dict | None = None, data: dict | None = None, auth: bool = True) -> dict[str, Any]:
+        headers = {"X-App-Id": self.app_id or ""}
+        if auth:
+            headers["X-User-Auth-Token"] = self._token
+        url = f"{API}/{path}"
+        self._throttle.wait(url)
+        try:
+            response = self._http.request(method, url, params=params, data=data, headers=headers)
+        except httpx.HTTPError as exc:
+            raise EncoreError(f"Qobuz（{path}）に接続できませんでした（{type(exc).__name__}）。通信環境を確かめて、時間をおいて実行し直してください") from exc
+        if response.status_code == 401 or (path == "user/login" and response.status_code in (400, 403)):
+            raise EncoreError(_AUTH_HINT)
+        if response.status_code != 200:
+            raise EncoreError(f"Qobuz（{path}）がエラーを返しました（HTTP {response.status_code}）。時間をおいて実行し直してください。続くときは Issue で知らせてください")
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise EncoreError(f"Qobuz（{path}）の応答を読めませんでした。Qobuz 側の変更の可能性があります") from exc
+
+    # ---- 検索 ----
+
+    def search_tracks(self, query: str, limit: int = 10) -> list[Candidate]:
+        data = self._call("GET", "track/search", params={"query": query, "limit": limit})
+        result = []
+        for item in (data.get("tracks") or {}).get("items") or []:
+            artists = []
+            performer = (item.get("performer") or {}).get("name")
+            album = item.get("album") or {}
+            album_artist = (album.get("artist") or {}).get("name")
+            for name in (performer, album_artist):
+                if name and name not in artists:
+                    artists.append(name)
+            result.append(
+                Candidate(
+                    id=int(item["id"]),
+                    title=item.get("title") or "",
+                    artists=artists,
+                    version=item.get("version") or "",
+                    streamable=bool(item.get("streamable", True)),
+                    album=album.get("title") or "",
+                )
+            )
+        return result
+
+    # ---- プレイリスト ----
+
+    def own_playlists(self) -> list[dict[str, Any]]:
+        """自分が作ったプレイリスト（お気に入りに入れた他人のものは除く）。"""
+        found: list[dict[str, Any]] = []
+        offset = 0
+        while True:
+            data = self._call("GET", "playlist/getUserPlaylists", params={"limit": PAGE, "offset": offset})
+            block = data.get("playlists") or {}
+            items = block.get("items") or []
+            found += [p for p in items if (p.get("owner") or {}).get("id") == self.owner_id]
+            offset += len(items)
+            if not items or offset >= int(block.get("total") or 0):
+                return found
+
+    def create_playlist(self, name: str, description: str, public: bool) -> int:
+        data = self._call(
+            "POST",
+            "playlist/create",
+            data={"name": name, "description": description, "is_public": str(public).lower(), "is_collaborative": "false"},
+        )
+        return int(data["id"])
+
+    def update_playlist(self, playlist_id: int, description: str) -> None:
+        self._call("POST", "playlist/update", data={"playlist_id": playlist_id, "description": description})
+
+    def playlist_track_ids(self, playlist_id: int) -> list[int]:
+        """プレイリストの中での曲の ID（曲そのものの ID とは別）。削除に使う。"""
+        ids: list[int] = []
+        offset = 0
+        while True:
+            data = self._call("GET", "playlist/get", params={"playlist_id": playlist_id, "extra": "tracks", "limit": PAGE, "offset": offset})
+            block = data.get("tracks") or {}
+            items = block.get("items") or []
+            ids += [int(t["playlist_track_id"]) for t in items if t.get("playlist_track_id") is not None]
+            offset += len(items)
+            if not items or offset >= int(block.get("total") or 0):
+                return ids
+
+    def replace_tracks(self, playlist_id: int, track_ids: list[int]) -> None:
+        current = self.playlist_track_ids(playlist_id)
+        for i in range(0, len(current), CHUNK):
+            chunk = current[i : i + CHUNK]
+            self._call("POST", "playlist/deleteTracks", data={"playlist_id": playlist_id, "playlist_track_ids": ",".join(map(str, chunk))})
+        for i in range(0, len(track_ids), CHUNK):
+            chunk = track_ids[i : i + CHUNK]
+            self._call("POST", "playlist/addTracks", data={"playlist_id": playlist_id, "track_ids": ",".join(map(str, chunk)), "no_duplicate": "false"})
