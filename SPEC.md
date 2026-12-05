@@ -28,13 +28,13 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
    - LiveFans のライブのページ（`https://www.livefans.jp/events/<数字>`）からセットリストを読む
    - アンコールを含む全曲を、ライブの順に入れる。MC・SE など曲でない行は飛ばす
    - メドレーの曲は 1 曲ずつ入れる。同じ曲を 2 回演奏したら 2 回入れる
-   - カバー曲は、演奏したアーティストの版を先に探す。LiveFans のページには原曲のアーティストが書かれていない（2026-12 に 6 公演で確認）ため、見つからなければ曲名だけで探し直し、曲名が一致した曲を「近さが低め」の印付きで入れる
+   - カバー曲は、演奏したアーティストの版だけを探す。LiveFans のページには原曲のアーティストが書かれていない（2026-12 に 6 公演で確認）ので、見つからなければ「見つからない」にする。曲名が同じだけの別人の曲は入れない（2026-12-05 の実機確認で別人の曲が入ったため、利用者と決めた）
    - プレイリストの名前：`<公演名> <YYYY-MM-DD>`
      - 公演名にアーティスト名が入っていなければ、先頭にアーティスト名を付ける
      - 公演名が無いときは `<アーティスト> @ <会場>` にする
    - 同じ URL で作ったプレイリストが既にあれば、新しく作らずに中身を入れ替える。URL は説明欄に書いておく
 3. **曲の照合**（全機能で共通）
-   - 「曲名＋アーティスト」で Qobuz を検索し、いちばん近い 1 曲を自動で選ぶ
+   - 「曲名＋アーティスト」「曲名だけ」「アーティスト名だけ」の順に Qobuz を検索し、アーティストが一致する曲のうち、いちばん近い 1 曲を自動で選ぶ
    - 表記ゆれ（全角と半角、feat. の表記、括弧の中の副題、大文字と小文字）は整えてから比べる
    - 近さが基準に届かなければ「見つからない」とする
    - 聴けない曲（`streamable` でないもの）は選ばない
@@ -47,6 +47,7 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
 5. **確認用の実行**
    - `--dry-run` を付けると、Qobuz のプレイリストは変えない。照合の結果だけを表示する
    - `--fetch-only` を付けると、Qobuz に接続しない。読み取ったチャートやセトリの曲の一覧だけを表示する（認証情報が無くても使える）
+   - `--verbose` を付けると、見つからなかった曲ごとに、Qobuz の検索で曲名が近かった候補を 3 つまで表示する
 6. **GitHub Actions**
    - `chart.yml`：毎日 1 回（日本時間の 9 時ごろ）、JP と US の同期を実行する
    - `livefans.yml`：「Run workflow」で LiveFans の URL を入力して実行する
@@ -69,9 +70,9 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
 画面は無い。コマンドラインと GitHub Actions の画面だけを使う。
 
 ```
-qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json]
-qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json]
-qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json]
+qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
 qobuz-encore --help | --version
 ```
 

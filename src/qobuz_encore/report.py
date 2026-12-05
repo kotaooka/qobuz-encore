@@ -26,7 +26,7 @@ def _label(t: TrackResult) -> str:
     return f"［{t.entry.label}］" if t.entry.label else ""
 
 
-def text_summary(result: SyncResult) -> str:
+def text_summary(result: SyncResult, verbose: bool = False) -> str:
     lines = [f"プレイリスト「{result.playlist_name}」：{ACTIONS.get(result.action, result.action)}"]
     if result.action == "unchanged":
         lines.append(f"  チャートの公開日：{result.source_date}（再取得するには --force）")
@@ -34,7 +34,13 @@ def text_summary(result: SyncResult) -> str:
     lines.append(f"  {len(result.tracks)} 曲中 {len(result.matched)} 曲を入れました" if result.action != "dry-run" else f"  {len(result.tracks)} 曲中 {len(result.matched)} 曲が見つかりました")
     if result.missing:
         lines.append(f"見つからなかった曲（{len(result.missing)}）：")
-        lines += [f"  {t.entry.position}. {t.entry.title} / {t.entry.artist}{_label(t)}" for t in result.missing]
+        for t in result.missing:
+            lines.append(f"  {t.entry.position}. {t.entry.title} / {t.entry.artist}{_label(t)}")
+            if verbose:
+                if t.seen:
+                    lines += [f"       候補：{c.title}{f' ({c.version})' if c.version else ''} / {', '.join(c.artists)}" for c in t.seen]
+                else:
+                    lines.append("       候補：検索結果なし")
     if result.low_confidence:
         lines.append(f"近さが低めの曲（{len(result.low_confidence)}）：念のため確かめてください")
         lines += [f"  {t.entry.position}. {t.entry.title} / {t.entry.artist} → {_found(t)}" for t in result.low_confidence]

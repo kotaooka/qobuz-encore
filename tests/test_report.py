@@ -14,9 +14,9 @@ def result():
     chart = Chart("jp", "Billboard JAPAN Hot 100", "2026-12-02", "https://example.invalid/c", [
         Entry(1, "見つかる曲", "A"),
         Entry(2, "見つからない|曲", "B"),
-        Entry(3, "Lemon", "米津玄師"),
+        Entry(3, "Hello World", "Sample"),
     ])
-    q = FakeQobuz({"見つかる": [c(1, "見つかる曲", "A")], "Lemon": [c(3, "Lemon", "Kenshi Yonezu")]})
+    q = FakeQobuz({"見つかる": [c(1, "見つかる曲", "A")], "Hello World": [c(3, "Hello Worldxyz", "Sample")]})
     return sync_chart(q, chart, name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=True, now=NOW)
 
 
@@ -26,7 +26,12 @@ def test_text_lists_missing_and_low_confidence():
     assert "見つからなかった曲（1）" in text
     assert "2. 見つからない|曲 / B" in text
     assert "近さが低めの曲（1）" in text
-    assert "3. Lemon / 米津玄師 → Lemon / Kenshi Yonezu" in text
+    assert "3. Hello World / Sample → Hello Worldxyz / Sample" in text
+
+
+def test_verbose_lists_candidates_for_missing():
+    text = text_summary(result(), verbose=True)
+    assert "候補：検索結果なし" in text
 
 
 def test_json_shape():

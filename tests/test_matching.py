@@ -65,15 +65,17 @@ def test_pick_best_none_for_empty():
     assert pick_best("Lemon", "米津玄師", []) is None
 
 
-def test_artist_name_in_other_script_is_low_confidence():
-    best = pick_best("Lemon", "米津玄師", [cand(1, "Lemon", "Kenshi Yonezu")])
+def test_same_title_by_other_artist_is_rejected():
+    assert pick_best("POI POI POI", "ナナヲアカリ", [cand(1, "Poi Poi Poi", "Leon Faun")]) is None
+
+
+def test_version_suffix_in_title():
+    best = pick_best("ハッピーになりたい", "ナナヲアカリ", [cand(1, "ハッピーになりたい (2018ver.)", "ナナヲアカリ")])
     assert best is not None and best.candidate.id == 1
-    assert best.low_confidence
 
 
-def test_title_only_requires_exact_title():
-    assert pick_best("Lemon", None, [cand(1, "Lemons", "Somebody")]) is None
-    best = pick_best("Lemon", None, [cand(1, "Lemon", "Somebody")])
+def test_low_confidence_for_near_title():
+    best = pick_best("Hello World", "Sample", [cand(1, "Hello Worldxyz", "Sample")])
     assert best is not None and best.low_confidence
 
 
@@ -98,11 +100,11 @@ def test_remix_chosen_when_asked():
 
 
 def test_artist_mismatch_rejected_when_not_allowed():
-    assert pick_best("Lemon", "米津玄師", [cand(1, "Lemon", "Karaoke Kings")], allow_artist_mismatch=False) is None
+    assert pick_best("Lemon", "米津玄師", [cand(1, "Lemon", "Karaoke Kings")]) is None
 
 
 def test_short_unrelated_artist_rejected():
-    assert pick_best("Track", "ado", [cand(1, "Track", "cardona")], allow_artist_mismatch=False) is None
+    assert pick_best("Track", "ado", [cand(1, "Track", "cardona")]) is None
 
 
 def test_symbol_only_title():

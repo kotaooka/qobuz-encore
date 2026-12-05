@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Protocol
 
-from qobuz_encore.matching import Candidate, Match, pick_best, strip_feat
+from qobuz_encore.matching import Candidate, Match, pick_best, strip_feat, top_candidates
 from qobuz_encore.models import Chart, Entry, Setlist
 
 NAME_LIMIT = 120
@@ -22,6 +22,7 @@ class Qobuz(Protocol):
 class TrackResult:
     entry: Entry
     match: Match | None
+    seen: list[Candidate] = field(default_factory=list)
 
 
 @dataclass
@@ -51,32 +52,47 @@ class SyncResult:
 Progress = Callable[[int, int, TrackResult], None]
 
 
-def resolve(qobuz: Qobuz, entries: list[Entry], allow_title_only: bool, progress: Progress | None = None) -> list[TrackResult]:
+SEARCH_LIMIT = 25
+ARTIST_LIMIT = 50
+
+
+def resolve(qobuz: Qobuz, entries: list[Entry], progress: Progress | None = None) -> list[TrackResult]:
     results = []
-    cache: dict[tuple[str, str], Match | None] = {}
+    cache: dict[tuple[str, str], tuple[Match | None, list[Candidate]]] = {}
+    by_artist: dict[str, list[Candidate]] = {}
     for i, entry in enumerate(entries, 1):
         key = (entry.title, entry.artist)
         if key not in cache:
-            cache[key] = _find(qobuz, entry, allow_title_only)
-        result = TrackResult(entry=entry, match=cache[key])
+            cache[key] = _find(qobuz, entry, by_artist)
+        match, seen = cache[key]
+        result = TrackResult(entry=entry, match=match, seen=[] if match else seen)
         results.append(result)
         if progress:
             progress(i, len(entries), result)
     return results
 
 
-def _find(qobuz: Qobuz, entry: Entry, allow_title_only: bool) -> Match | None:
+def _find(qobuz: Qobuz, entry: Entry, by_artist: dict[str, list[Candidate]]) -> tuple[Match | None, list[Candidate]]:
     title = strip_feat(entry.title) or entry.title
-    artist = entry.artist or None
+    artist = strip_feat(entry.artist)
+    seen: list[Candidate] = []
+    queries = [f"{title} {artist}".strip(), title]
+    for query in queries:
+        found_items = qobuz.search_tracks(query, limit=SEARCH_LIMIT)
+        seen += found_items
+        if artist:
+            match = pick_best(entry.title, entry.artist, found_items)
+            if match:
+                return match, []
     if artist:
-        found = pick_best(entry.title, artist, qobuz.search_tracks(f"{title} {strip_feat(artist)}"))
-        if found:
-            return found
-    by_title = qobuz.search_tracks(title)
-    found = pick_best(entry.title, artist, by_title, allow_artist_mismatch=False) if artist else None
-    if found is None and (allow_title_only or not artist):
-        found = pick_best(entry.title, None, by_title)
-    return found
+        if artist not in by_artist:
+            by_artist[artist] = qobuz.search_tracks(artist, limit=ARTIST_LIMIT)
+        match = pick_best(entry.title, entry.artist, by_artist[artist])
+        if match:
+            return match, []
+        seen += by_artist[artist]
+    unique = list({c.id: c for c in seen}.values())
+    return None, top_candidates(entry.title, unique)
 
 
 def _stamp(now: datetime) -> str:
@@ -130,7 +146,7 @@ def sync_chart(qobuz: Qobuz, chart: Chart, name: str, public: bool, force: bool,
         if last and last.group(1) == chart.chart_date and not force and not dry_run:
             result.action = "unchanged"
             return result
-    result.tracks = resolve(qobuz, chart.entries, allow_title_only=False, progress=progress)
+    result.tracks = resolve(qobuz, chart.entries, progress=progress)
     if dry_run:
         return result
     pending = f"{chart.name} を qobuz-encore で更新中（{_stamp(now)}）"
@@ -146,7 +162,7 @@ def sync_setlist(qobuz: Qobuz, setlist: Setlist, public: bool, dry_run: bool, no
     existing = next((p for p in qobuz.own_playlists() if marker in (p.get("description") or "")), None)
     if existing is not None:
         result.playlist_id = int(existing["id"])
-    result.tracks = resolve(qobuz, setlist.entries, allow_title_only=True, progress=progress)
+    result.tracks = resolve(qobuz, setlist.entries, progress=progress)
     if dry_run:
         return result
     description = setlist_description(setlist, now, len(result.missing))

@@ -35,10 +35,10 @@ def test_creates_playlist_when_missing():
     kinds = [call[0] for call in q.calls]
     assert kinds == ["create", "replace", "update"]
     assert q.calls[0][3] is False
-    assert q.calls[1][2] == [11, 13]
+    assert q.calls[1][2] == [11]
     assert "2026-12-02" in q.calls[2][2]
-    assert [t.entry.title for t in result.missing] == ["誰も知らない曲"]
-    assert [t.entry.title for t in result.low_confidence] == ["Lemon"]
+    assert [t.entry.title for t in result.missing] == ["誰も知らない曲", "Lemon"]
+    assert result.missing[1].seen[0].id == 13
 
 
 def test_search_query_drops_feat_list():
@@ -77,7 +77,7 @@ def test_dry_run_changes_nothing():
     result = sync_chart(q, chart(), name="x", public=False, force=False, dry_run=True, now=NOW)
     assert result.action == "dry-run"
     assert q.calls == []
-    assert len(result.matched) == 2
+    assert len(result.matched) == 1
 
 
 SETLIST_URL = "https://www.livefans.jp/events/1000001"
@@ -104,15 +104,15 @@ SL_CATALOG = {
 }
 
 
-def test_setlist_creates_playlist_with_cover_fallback_and_repeats():
+def test_setlist_creates_playlist_without_other_artists_and_repeats():
     q = FakeQobuz(SL_CATALOG)
     result = sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
     assert result.action == "created"
     create = q.calls[0]
     assert create[1] == "架空バンド TOUR 2026 2026-12-04"
     replace = [call for call in q.calls if call[0] == "replace"][0]
-    assert replace[2] == [21, 22, 21]
-    assert [t.entry.title for t in result.low_confidence] == ["他人の名曲"]
+    assert replace[2] == [21, 21]
+    assert [t.entry.title for t in result.missing] == ["他人の名曲"]
     assert SETLIST_URL in q.playlists[0]["description"]
 
 
@@ -181,7 +181,7 @@ def test_dry_run_shows_matching_even_when_unchanged():
     q = FakeQobuz(CATALOG, playlists=[existing])
     result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=True, now=NOW)
     assert result.action == "dry-run"
-    assert len(result.matched) == 2
+    assert len(result.matched) == 1
     assert q.calls == []
 
 
@@ -196,3 +196,19 @@ def test_chart_title_only_search_needs_artist():
     ch.entries = [Entry(1, "誰も知らない曲", "無名の人")]
     result = sync_chart(q, ch, name="x", public=False, force=False, dry_run=True, now=NOW)
     assert result.missing and not result.matched
+
+
+def test_found_through_artist_search():
+    class ArtistOnly(FakeQobuz):
+        def search_tracks(self, query, limit=10):
+            self.queries.append((query, limit))
+            if query == "架空バンド":
+                return [c(31, "ハッピーになりたい (2018ver.)", "架空バンド"), c(32, "別の曲", "架空バンド")]
+            return []
+
+    s = setlist()
+    s.entries = [Entry(1, "ハッピーになりたい", "架空バンド"), Entry(2, "別の曲", "架空バンド")]
+    q = ArtistOnly()
+    result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
+    assert [t.match.candidate.id for t in result.tracks] == [31, 32]
+    assert [qq for qq in q.queries if qq[0] == "架空バンド"] == [("架空バンド", 50)]

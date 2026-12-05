@@ -63,6 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
         mode.add_argument("--dry-run", action="store_true", help="プレイリストを変えずに、照合の結果だけを表示する")
         mode.add_argument("--fetch-only", action="store_true", help="Qobuz に接続せず、読み取った曲の一覧だけを表示する")
         p.add_argument("--json", action="store_true", help="結果を JSON で標準出力に出す")
+        p.add_argument("--verbose", action="store_true", help="見つからなかった曲ごとに、Qobuz の検索で近かった候補を表示する")
 
     chart = sub.add_parser("chart", help="Billboard のチャートをプレイリストに同期する", epilog=REPO_URL)
     chart.add_argument("which", choices=sorted(CHARTS), help="jp：Billboard JAPAN Hot 100、us：Billboard US Hot 100")
@@ -139,7 +140,7 @@ def _run(args: argparse.Namespace, env: Mapping[str, str], out: TextIO, err: Tex
         else:
             result = sync_setlist(qobuz, source, public=settings.public, dry_run=args.dry_run, progress=progress)
 
-    print(text_summary(result), file=err)
+    print(text_summary(result, verbose=args.verbose), file=err)
     if args.json:
         print(json.dumps(to_json(result), ensure_ascii=False, indent=2), file=out)
     summary_path = env.get("GITHUB_STEP_SUMMARY")

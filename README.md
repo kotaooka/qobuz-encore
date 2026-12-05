@@ -97,9 +97,9 @@ qobuz-encore livefans https://www.livefans.jp/events/1973415
 ### コマンド
 
 ```
-qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json]
-qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json]
-qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json]
+qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
 qobuz-encore --help | --version
 ```
 
@@ -109,6 +109,7 @@ qobuz-encore --help | --version
 | `--dry-run` | プレイリストを変えずに、照合の結果だけを表示する（チャートが前回と同じでも照合する） |
 | `--fetch-only` | Qobuz に接続せず、読み取った曲の一覧だけを表示する（ユーザー ID とトークンが無くても使える） |
 | `--json` | 結果を JSON で標準出力に出す（形は下の「JSON の形」） |
+| `--verbose` | 見つからなかった曲ごとに、Qobuz の検索で曲名が近かった候補を 3 つまで表示する（見つからない理由を調べるとき） |
 
 進み具合と結果の要約は標準エラーに出します。
 
@@ -170,14 +171,11 @@ GitHub Actions では、`QOBUZ_` で始まる 3 つを Secrets に、`QOBUZ_ENCO
 
 ## 曲の選び方と制限
 
-- 「曲名＋アーティスト」で Qobuz を検索し、いちばん近い 1 曲を選びます
+- 「曲名＋アーティスト」「曲名だけ」「アーティスト名だけ」の順に Qobuz を検索し、アーティストが一致する曲のうち、いちばん近い 1 曲を選びます
   - 全角と半角、feat. の表記、括弧の中の副題などの表記ゆれは、整えてから比べます
   - カラオケやインストの版より、原曲の版を選びます。聴けない曲は選びません
-- Qobuz がアーティスト名を別の表記（ローマ字など）で持っていることがあります。曲名が一致していれば選びますが、「近さが低め」の一覧に出します
-- **カバー曲**
-  - LiveFans のページには、原曲のアーティストが書かれていません
-  - そのため、まず演奏したアーティストの版を探します。見つからなければ、曲名だけで探して、曲名が一致した曲を「近さが低め」として入れます
-  - 同名の別の曲が入ることがあるので、一覧で確かめてください
+- 曲名が同じでもアーティストが違う曲は入れません。Qobuz がアーティスト名を別の表記（ローマ字など）で持っている曲は、見つからない扱いになります
+- **カバー曲**：LiveFans のページには原曲のアーティストが書かれていないので、演奏したアーティストの版が Qobuz に無ければ、見つからない扱いになります
 - **入れる曲**
   - メドレーの曲は、1 曲ずつ入れます
   - 同じ曲を 2 回演奏したときは、2 回入れます

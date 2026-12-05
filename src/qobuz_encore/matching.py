@@ -5,7 +5,6 @@ from difflib import SequenceMatcher
 
 TITLE_MIN = 0.85
 ARTIST_MIN = 0.7
-TITLE_EXACT = 0.97
 CONFIDENT_TITLE = 0.9
 CONFIDENT_ARTIST = 0.75
 ALT_VERSION_PENALTY = 0.15
@@ -109,28 +108,22 @@ def _has_variant(text: str) -> bool:
     return bool(_VARIANT.search(text))
 
 
-def pick_best(title: str, artist: str | None, candidates: list[Candidate], allow_artist_mismatch: bool = True) -> Match | None:
+def top_candidates(title: str, candidates: list[Candidate], n: int = 3) -> list[Candidate]:
+    return sorted(candidates, key=lambda c: title_similarity(title, c), reverse=True)[:n]
+
+
+def pick_best(title: str, artist: str, candidates: list[Candidate]) -> Match | None:
     want_alt = bool(_ALT_VERSION.search(title))
     best: tuple[float, Match] | None = None
     for c in candidates:
         if not c.streamable:
             continue
         t = title_similarity(title, c)
-        if artist is None:
-            if t < TITLE_EXACT:
-                continue
-            a = 0.0
-            total = t
-            low = True
-        else:
-            a = artist_similarity(artist, c)
-            total = 0.6 * t + 0.4 * a
-            if t >= TITLE_MIN and a >= ARTIST_MIN:
-                low = not (t >= CONFIDENT_TITLE and a >= CONFIDENT_ARTIST)
-            elif t >= TITLE_EXACT and allow_artist_mismatch:
-                low = True
-            else:
-                continue
+        a = artist_similarity(artist, c)
+        if t < TITLE_MIN or a < ARTIST_MIN:
+            continue
+        total = 0.6 * t + 0.4 * a
+        low = not (t >= CONFIDENT_TITLE and a >= CONFIDENT_ARTIST)
         rank = total - (ALT_VERSION_PENALTY if _is_alt_version(c) and not want_alt else 0.0)
         if _has_variant(f"{c.title} {c.version}") and not _has_variant(title):
             rank -= VARIANT_PENALTY
