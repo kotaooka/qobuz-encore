@@ -1,5 +1,7 @@
 # qobuz-playlist-maker
 
+日本語 | [English](README.en.md)
+
 Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。
 
 - **チャート：** 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作り、毎日自動で更新します。どちらのチャートも [Billboard JAPAN](https://www.billboard-japan.com/) のサイトから読み取ります
@@ -7,23 +9,46 @@ Billboard のヒットチャートや、ライブのセットリストを、Qobu
 
 ## 使い方の流れ
 
+青は**あなたがすること**、緑は**自動で動くこと**です。
+
+**はじめの設定（1 回だけ）**
+
 ```mermaid
-flowchart TD
-    A["はじめの設定（1 回だけ）<br>Fork → トークンを控える → GitHub に登録"] --> B["Actions の chart を一度動かす"]
-    B --> C["Qobuz に JAPAN Hot 100 と<br>US Hot 100 のプレイリストができる"]
-    C --> D["毎日 9 時ごろに自動で確認"]
-    D -->|"チャートが新しい週"| E["中身を入れ替える"]
-    D -->|"同じ週"| F["何もしない"]
-    A --> G["LiveFans でライブのページの URL を控える"]
-    G --> H["Actions の livefans に URL を入れて動かす"]
-    H --> I["Qobuz にセトリのプレイリストができる"]
-    I -->|"セトリが直されたら<br>同じ URL でもう一度"| H
+flowchart LR
+    A["① Fork する"] --> B["② Qobuz の<br>トークンを控える"] --> C["③ GitHub に<br>登録する"] --> D["④ chart を<br>一度動かす"] --> E["Qobuz に<br>チャートの<br>プレイリストが<br>2 つできる"]
+    classDef you fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef auto fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,B,C,D you
+    class E auto
+```
+
+**チャート（毎日自動）**
+
+```mermaid
+flowchart LR
+    A["毎日 9 時ごろ"] --> B{"Billboard JAPAN に<br>新しい週の<br>チャートがある？"}
+    B -->|はい| C["Qobuz で<br>曲を探す"] --> D["プレイリストを<br>入れ替える"]
+    B -->|いいえ| E["何もしない"]
+    classDef auto fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,B,C,D,E auto
+```
+
+**ライブのセトリ（見たいライブごとに）**
+
+```mermaid
+flowchart LR
+    A["LiveFans で<br>ライブのページを開く"] --> B["URL と<br>セットリストを<br>コピーする"] --> C["Actions の livefans に<br>貼って動かす"] --> D["Qobuz で<br>曲を探す"] --> E["セトリの<br>プレイリストが<br>できる"]
+    classDef you fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef auto fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,B,C you
+    class D,E auto
 ```
 
 ## 注意事項・免責事項
 
 - **Qobuz の公式な API は使っていません。** Qobuz の Web プレイヤーの仕組みと、あなた自身のログイン情報を使って動きます（streamrip などの既存のツールと同じ方法です）。**利用は各自の責任で行ってください**
 - **LiveFans のセトリは、私的使用の範囲で使ってください。** プレイリストは、既定では非公開で作ります
+- **このツールは、Qobuz・LiveFans・Billboard（Billboard JAPAN を含む）のいずれとも関係がありません。** 各社の公式なツールではなく、各社から承認や支援を受けたものでもありません。Qobuz、LiveFans、Billboard は、それぞれの権利者の商標です
 
 ## 必要なもの
 
