@@ -73,7 +73,7 @@ def _find(qobuz: Qobuz, entry: Entry, allow_title_only: bool) -> Match | None:
         if found:
             return found
     by_title = qobuz.search_tracks(title)
-    found = pick_best(entry.title, artist, by_title) if artist else None
+    found = pick_best(entry.title, artist, by_title, allow_artist_mismatch=False) if artist else None
     if found is None and (allow_title_only or not artist):
         found = pick_best(entry.title, None, by_title)
     return found
@@ -106,14 +106,16 @@ def setlist_playlist_name(setlist: Setlist) -> str:
     return f"{title} {setlist.date}".strip()[:NAME_LIMIT]
 
 
-def _write(qobuz: Qobuz, result: SyncResult, existing: dict | None, description: str, public: bool) -> None:
+def _write(qobuz: Qobuz, result: SyncResult, existing: dict | None, pending: str, description: str, public: bool) -> None:
     track_ids = [t.match.candidate.id for t in result.matched]
     if existing is None:
-        result.playlist_id = qobuz.create_playlist(result.playlist_name, "qobuz-encore で作成中", public)
+        result.playlist_id = qobuz.create_playlist(result.playlist_name, pending, public)
         result.action = "created"
     else:
         result.playlist_id = int(existing["id"])
         result.action = "updated"
+        if (existing.get("description") or "") != pending:
+            qobuz.update_playlist(result.playlist_id, pending)
     qobuz.replace_tracks(result.playlist_id, track_ids)
     qobuz.update_playlist(result.playlist_id, description)
 
@@ -125,13 +127,14 @@ def sync_chart(qobuz: Qobuz, chart: Chart, name: str, public: bool, force: bool,
     if existing is not None:
         result.playlist_id = int(existing["id"])
         last = _CHART_DATE.search(existing.get("description") or "")
-        if last and last.group(1) == chart.chart_date and not force:
+        if last and last.group(1) == chart.chart_date and not force and not dry_run:
             result.action = "unchanged"
             return result
     result.tracks = resolve(qobuz, chart.entries, allow_title_only=False, progress=progress)
     if dry_run:
         return result
-    _write(qobuz, result, existing, chart_description(chart, now, len(result.missing)), public)
+    pending = f"{chart.name} を qobuz-encore で更新中（{_stamp(now)}）"
+    _write(qobuz, result, existing, pending, chart_description(chart, now, len(result.missing)), public)
     return result
 
 
@@ -146,5 +149,6 @@ def sync_setlist(qobuz: Qobuz, setlist: Setlist, public: bool, dry_run: bool, no
     result.tracks = resolve(qobuz, setlist.entries, allow_title_only=True, progress=progress)
     if dry_run:
         return result
-    _write(qobuz, result, existing, setlist_description(setlist, now, len(result.missing)), public)
+    description = setlist_description(setlist, now, len(result.missing))
+    _write(qobuz, result, existing, existing.get("description") if existing else description, description, public)
     return result

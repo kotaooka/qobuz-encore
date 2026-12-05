@@ -81,3 +81,30 @@ def test_album_artist_counts():
     c = cand(1, "Track", "Session Player", album_artist="架空バンド")
     best = pick_best("Track", "架空バンド", [c])
     assert best is not None and not best.low_confidence
+
+
+def test_original_beats_remix_and_live():
+    cands = [
+        cand(1, "Lemon (Remix)", "米津玄師"),
+        cand(2, "Lemon", "米津玄師", version="Live"),
+        cand(3, "Lemon", "米津玄師"),
+    ]
+    assert pick_best("Lemon", "米津玄師", cands).candidate.id == 3
+
+
+def test_remix_chosen_when_asked():
+    cands = [cand(1, "Lemon", "米津玄師"), cand(2, "Lemon (Remix)", "米津玄師")]
+    assert pick_best("Lemon (Remix)", "米津玄師", cands).candidate.id == 2
+
+
+def test_artist_mismatch_rejected_when_not_allowed():
+    assert pick_best("Lemon", "米津玄師", [cand(1, "Lemon", "Karaoke Kings")], allow_artist_mismatch=False) is None
+
+
+def test_short_unrelated_artist_rejected():
+    assert pick_best("Track", "ado", [cand(1, "Track", "cardona")], allow_artist_mismatch=False) is None
+
+
+def test_symbol_only_title():
+    best = pick_best("!!!", "架空バンド", [cand(1, "!!!", "架空バンド"), cand(2, "???", "架空バンド")])
+    assert best is not None and best.candidate.id == 1

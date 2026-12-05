@@ -108,7 +108,7 @@ class QobuzClient:
             data = self._call("GET", "playlist/getUserPlaylists", params={"limit": PAGE, "offset": offset})
             block = data.get("playlists") or {}
             items = block.get("items") or []
-            found += [p for p in items if (p.get("owner") or {}).get("id") == self.owner_id]
+            found += [p for p in items if str((p.get("owner") or {}).get("id")) == str(self.owner_id)]
             offset += len(items)
             if not items or offset >= int(block.get("total") or 0):
                 return found

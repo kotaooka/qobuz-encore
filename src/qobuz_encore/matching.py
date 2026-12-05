@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
 TITLE_MIN = 0.85
-ARTIST_MIN = 0.6
+ARTIST_MIN = 0.7
 TITLE_EXACT = 0.97
 CONFIDENT_TITLE = 0.9
 CONFIDENT_ARTIST = 0.75
@@ -14,6 +14,9 @@ _FEAT = re.compile(r"[\(\[（［]\s*(feat\.?|featuring|ft\.)[^\)\]）］]*[\)\]�
 _BRACKETS = re.compile(r"[\(\[（［【〔][^\)\]）］】〕]*[\)\]）］】〕]")
 _ARTIST_SPLIT = re.compile(r"\s*(?:,|&|、|，|×|/|＆|\sx\s|\sfeat\.?\s|\sfeaturing\s|\sft\.\s|\swith\s|\sand\s)\s*", re.IGNORECASE)
 _ALT_VERSION = re.compile(r"karaoke|カラオケ|instrumental|インスト|off\s*vocal|backing\s*track", re.IGNORECASE)
+_VARIANT = re.compile(r"remix|\bmix\b|\blive\b|acoustic|\bedit\b|version|\bver\.|\bdemo\b|remaster|リミックス|ライブ|アコースティック", re.IGNORECASE)
+VARIANT_PENALTY = 0.05
+EXACT_BONUS = 0.02
 
 
 @dataclass(frozen=True)
@@ -43,12 +46,16 @@ def _alnum(text: str) -> str:
     return "".join(ch for ch in text if ch.isalnum())
 
 
+def _key(text: str) -> str:
+    return _alnum(text) or "".join(text.split())
+
+
 def normalize(text: str) -> str:
-    return _alnum(_BRACKETS.sub(" ", _base(text)))
+    return _key(_BRACKETS.sub(" ", _base(text)))
 
 
 def _normalize_keep_brackets(text: str) -> str:
-    return _alnum(_base(text))
+    return _key(_base(text))
 
 
 def _ratio(a: str, b: str) -> float:
@@ -98,7 +105,11 @@ def _is_alt_version(candidate: Candidate) -> bool:
     return bool(_ALT_VERSION.search(f"{candidate.title} {candidate.version}"))
 
 
-def pick_best(title: str, artist: str | None, candidates: list[Candidate]) -> Match | None:
+def _has_variant(text: str) -> bool:
+    return bool(_VARIANT.search(text))
+
+
+def pick_best(title: str, artist: str | None, candidates: list[Candidate], allow_artist_mismatch: bool = True) -> Match | None:
     want_alt = bool(_ALT_VERSION.search(title))
     best: tuple[float, Match] | None = None
     for c in candidates:
@@ -116,11 +127,15 @@ def pick_best(title: str, artist: str | None, candidates: list[Candidate]) -> Ma
             total = 0.6 * t + 0.4 * a
             if t >= TITLE_MIN and a >= ARTIST_MIN:
                 low = not (t >= CONFIDENT_TITLE and a >= CONFIDENT_ARTIST)
-            elif t >= TITLE_EXACT:
+            elif t >= TITLE_EXACT and allow_artist_mismatch:
                 low = True
             else:
                 continue
         rank = total - (ALT_VERSION_PENALTY if _is_alt_version(c) and not want_alt else 0.0)
+        if _has_variant(f"{c.title} {c.version}") and not _has_variant(title):
+            rank -= VARIANT_PENALTY
+        if _normalize_keep_brackets(title) == _normalize_keep_brackets(c.title):
+            rank += EXACT_BONUS
         if not low:
             rank += 1.0
         if best is None or rank > best[0]:

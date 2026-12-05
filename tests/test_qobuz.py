@@ -186,3 +186,13 @@ def test_token_never_appears_in_error_text():
     with pytest.raises(EncoreError) as info:
         client.search_tracks("x")
     assert "tok" not in str(info.value)
+
+
+@respx.mock
+def test_owner_id_as_string():
+    mock_login(respx)
+    page = {"playlists": {"total": 1, "items": [{"id": 1, "name": "x", "description": "", "owner": {"id": "42"}}]}}
+    respx.get(f"{API}/playlist/getUserPlaylists").mock(return_value=httpx.Response(200, json=page))
+    client = make_client(app_id="999")
+    client.login()
+    assert [p["id"] for p in client.own_playlists()] == [1]

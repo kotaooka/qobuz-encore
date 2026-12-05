@@ -52,8 +52,9 @@ def test_updates_existing_playlist_with_new_week():
     q = FakeQobuz(CATALOG, playlists=[existing])
     result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=False, now=NOW)
     assert result.action == "updated"
-    assert [call[0] for call in q.calls] == ["replace", "update"]
-    assert q.calls[0][1] == 5
+    assert [call[0] for call in q.calls] == ["update", "replace", "update"]
+    assert "更新中" in q.calls[0][2]
+    assert q.calls[1][1] == 5
 
 
 def test_same_week_does_nothing():
@@ -139,3 +140,59 @@ def test_setlist_name_without_duplicate_artist():
     assert setlist_playlist_name(s) == "架空バンド TOUR 2026 2026-12-04"
     s.title = "架空バンド"
     assert setlist_playlist_name(s) == "架空バンド @ 架空ホール (東京都) 2026-12-04"
+
+
+class FailingReplace(FakeQobuz):
+    def __init__(self, *a, fail_times=1, **kw):
+        super().__init__(*a, **kw)
+        self.fail_times = fail_times
+
+    def replace_tracks(self, playlist_id, track_ids):
+        if self.fail_times:
+            self.fail_times -= 1
+            raise RuntimeError("network")
+        super().replace_tracks(playlist_id, track_ids)
+
+
+def test_setlist_failed_first_run_does_not_duplicate():
+    import pytest
+
+    q = FailingReplace(SL_CATALOG)
+    with pytest.raises(RuntimeError):
+        sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    result = sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    assert result.action == "updated"
+    assert len(q.playlists) == 1
+
+
+def test_failed_forced_chart_update_is_retried_next_run():
+    import pytest
+
+    existing = {"id": 5, "name": "Billboard JAPAN Hot 100", "description": chart_description(chart(), NOW, 0)}
+    q = FailingReplace(CATALOG, playlists=[existing])
+    with pytest.raises(RuntimeError):
+        sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=True, dry_run=False, now=NOW)
+    result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=False, now=NOW)
+    assert result.action == "updated"
+
+
+def test_dry_run_shows_matching_even_when_unchanged():
+    existing = {"id": 5, "name": "Billboard JAPAN Hot 100", "description": chart_description(chart(), NOW, 1)}
+    q = FakeQobuz(CATALOG, playlists=[existing])
+    result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=True, now=NOW)
+    assert result.action == "dry-run"
+    assert len(result.matched) == 2
+    assert q.calls == []
+
+
+def test_chart_title_only_search_needs_artist():
+    class TitleOnly(FakeQobuz):
+        def search_tracks(self, query, limit=10):
+            self.queries.append(query)
+            return [] if "無名の人" in query else [c(99, "誰も知らない曲", "別人の楽団")]
+
+    q = TitleOnly()
+    ch = chart()
+    ch.entries = [Entry(1, "誰も知らない曲", "無名の人")]
+    result = sync_chart(q, ch, name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert result.missing and not result.matched
