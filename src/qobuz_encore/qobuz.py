@@ -157,9 +157,13 @@ class QobuzClient:
 def _candidate(item: dict[str, Any], album: dict[str, Any] | None = None) -> Candidate:
     album = album or item.get("album") or {}
     artists: list[str] = []
-    for name in ((item.get("performer") or {}).get("name"), (album.get("artist") or {}).get("name")):
+    ids: list[int] = []
+    for person in (item.get("performer") or {}, album.get("artist") or {}):
+        name = person.get("name")
         if name and name not in artists:
             artists.append(name)
+        if person.get("id") is not None and int(person["id"]) not in ids:
+            ids.append(int(person["id"]))
     return Candidate(
         id=int(item["id"]),
         title=item.get("title") or "",
@@ -167,4 +171,5 @@ def _candidate(item: dict[str, Any], album: dict[str, Any] | None = None) -> Can
         version=item.get("version") or "",
         streamable=bool(item.get("streamable", True)),
         album=album.get("title") or "",
+        artist_ids=tuple(ids),
     )

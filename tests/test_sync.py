@@ -293,3 +293,44 @@ def test_hidden_setlist_is_noted_in_description():
     q2 = FakeQobuz(SL_CATALOG)
     sync_setlist(q2, setlist(), public=False, dry_run=False, now=NOW)
     assert "曲順" not in q2.playlists[0]["description"]
+
+
+def us_chart(*entries):
+    ch = chart()
+    ch.entries = list(entries)
+    return ch
+
+
+def test_localized_artist_name_matches_by_artist_id():
+    q = FakeQobuz({"Snow Song": [c(1, "Snow Song", "フィクショナル・シンガー", artist_ids=(500,))]})
+    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    result = sync_chart(q, us_chart(Entry(1, "Snow Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert [t.match.candidate.id for t in result.matched] == [1]
+
+
+def test_localized_name_of_other_artist_is_not_matched():
+    q = FakeQobuz({"Snow Song": [c(2, "Snow Song", "ベツノ・ヒト", artist_ids=(501,))]})
+    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    result = sync_chart(q, us_chart(Entry(1, "Snow Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert not result.matched
+
+
+def test_second_listed_artist_id_matches():
+    q = FakeQobuz({"Duet Song": [c(3, "Duet Song", "セカンド・シンガー", artist_ids=(600,))]})
+    q.artists = {"First Band": [(9, "Unrelated")], "Second Singer": [(600, "セカンド・シンガー")]}
+    result = sync_chart(q, us_chart(Entry(1, "Duet Song", "First Band & Second Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert [t.match.candidate.id for t in result.matched] == [3]
+
+
+def test_artist_search_not_used_when_name_matches():
+    q = FakeQobuz({"Snow Song": [c(1, "Snow Song", "Fictional Singer")]})
+    sync_chart(q, us_chart(Entry(1, "Snow Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert not [x for x in q.queries if isinstance(x, tuple) and x[0] == "artist"]
+
+
+def test_album_walk_uses_localized_artist():
+    q = FakeQobuz()
+    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    q.albums = {500: {"a1": ("Winter", [c(7, "Hidden Song", "フィクショナル・シンガー", artist_ids=(500,))])}}
+    result = sync_chart(q, us_chart(Entry(1, "Hidden Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert [t.match.candidate.id for t in result.matched] == [7]

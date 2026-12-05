@@ -237,6 +237,7 @@ def test_album_tracks():
     assert tracks[0].id == 5 and tracks[0].title == "FASHION"
     assert tracks[0].artists == ["ナナヲアカリ"]
     assert tracks[0].album == "DOPING"
+    assert tracks[0].artist_ids == (77,)
 
 
 @respx.mock
