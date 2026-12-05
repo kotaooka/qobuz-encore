@@ -9,7 +9,7 @@ Billboard のチャート（JAPAN Hot 100・US Hot 100）と LiveFans のセト�
 - 挙動を変えたら README も同じコミットで直す。
 - 未確認のままマージした項目は Issue（ラベル：要確認）にある。作業を始めるときに見て、確かめられるものは確かめて閉じる。
 - 実際のページの HTML はリポジトリに入れない。fixture は構造だけを写し、曲名などは架空にする。
-- 外部サイトへのアクセスの間隔は `src/qobuz_encore/http.py` の `MIN_INTERVAL` だけで決める。README の「アクセスの間隔」と合わせる。
+- 外部サイトへのアクセスの間隔は `src/qobuz_encore/http.py` の `MIN_INTERVAL` だけで決める。README の「送る情報とアクセスの間隔」と docs/reference.md と合わせる。
 - Qobuz の app_id・利用者のトークンをリポジトリ・ログ・エラーの文言に出さない。
 
 ## コミット

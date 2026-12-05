@@ -18,7 +18,7 @@ _APP_ID = re.compile(r'production:\{api:\{appId:"(\d{6,12})"')
 
 _AUTH_HINT = (
     "Qobuz の認証に失敗しました。QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN が正しいか確かめてください。"
-    "トークンの期限が切れた可能性があります。README の「トークンの取り直し」の手順で QOBUZ_AUTH_TOKEN を更新してください"
+    "トークンの期限が切れた可能性があります。README の「困ったとき」の手順で、トークンを取り直して QOBUZ_AUTH_TOKEN を更新してください"
 )
 
 
