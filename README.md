@@ -2,87 +2,175 @@
 
 Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。
 
-- **チャート**
-  - 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作ります
-  - GitHub Actions が毎日確認し、チャートが更新されたときだけ中身を入れ替えます
-- **セトリ**
-  - LiveFans のライブのページの URL を渡すと、そのセットリストのプレイリストを作ります
-  - アンコールを含む全曲を、ライブの順に入れます
-  - PC のコマンドからも、GitHub の画面（スマホのブラウザでも可）からも作れます
+- **チャート：** 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作り、毎日自動で更新します。どちらのチャートも [Billboard JAPAN](https://www.billboard-japan.com/) のサイトから読み取ります
+- **セトリ：** LiveFans のライブのページの URL を渡すと、そのライブのセットリストのプレイリストを作ります。スマホのブラウザからも作れます
+
+## 使い方の流れ
+
+```mermaid
+flowchart TD
+    A["はじめの設定（1 回だけ）<br>Fork → トークンを控える → GitHub に登録"] --> B["Actions の chart を一度動かす"]
+    B --> C["Qobuz に JAPAN Hot 100 と<br>US Hot 100 のプレイリストができる"]
+    C --> D["毎日 9 時ごろに自動で確認"]
+    D -->|"チャートが新しい週"| E["中身を入れ替える"]
+    D -->|"同じ週"| F["何もしない"]
+    A --> G["LiveFans でライブのページの URL を控える"]
+    G --> H["Actions の livefans に URL を入れて動かす"]
+    H --> I["Qobuz にセトリのプレイリストができる"]
+    I -->|"セトリが直されたら<br>同じ URL でもう一度"| H
+```
 
 ## 先に読んでください
 
-- **Qobuz の公式な API は使っていません**
-  - Qobuz は、新しい開発者に公式の API を提供していません
-  - このツールは、既存のオープンソースのツール（streamrip など）と同じく、Qobuz の Web プレイヤーの仕組みと、あなた自身のログイン情報を使って動きます
-  - Qobuz の API 利用規約と食い違う可能性があります
-  - Qobuz 側の変更で、予告なく動かなくなることがあります
-  - **利用は各自の責任で行ってください**
-- **LiveFans のセトリは私的使用の範囲で使ってください**
-  - LiveFans の利用規約は、私的使用以外の利用を禁じています
-  - プレイリストは、既定では非公開で作ります
-- Billboard US Hot 100 は、billboard.com ではなく Billboard JAPAN の転載ページから取得します
-  - billboard.com の利用規約が自動取得を禁じているためです
-  - 転載ページは本家より 1〜2 週遅れることがあります
+- **Qobuz の公式な API は使っていません。** Qobuz の Web プレイヤーの仕組みと、あなた自身のログイン情報を使って動きます（streamrip などの既存のツールと同じ方法です）。**利用は各自の責任で行ってください**
+- **LiveFans のセトリは、私的使用の範囲で使ってください。** プレイリストは、既定では非公開で作ります
 
-## 使い始める
+## 必要なもの
 
-### 1. Qobuz のユーザー ID とトークンを取り出す
+- Qobuz の有料会員のアカウント
+- GitHub のアカウント（無料で作れます）
+- 最初の設定に使う Windows の PC
 
-Qobuz の有料会員のアカウントが必要です。パスワードはこのツールに渡しません。代わりに、ログインしたブラウザからユーザー ID と認証トークンを取り出します。
+## はじめの設定（1 回だけ、15 分ほど）
 
-1. PC のブラウザ（Chrome・Edge）で https://play.qobuz.com を開き、ログインする
+### 1. このリポジトリを自分のアカウントに複製する
+
+このページの右上の「Fork」→「Create fork」を押します。以下の「あなたのリポジトリ」は、ここで作った複製のことです。
+
+### 2. Qobuz のユーザー ID とトークンを控える
+
+パスワードはこのツールに渡しません。代わりに、ログインしたブラウザから「ユーザー ID」と「トークン」を取り出します。
+
+1. PC のブラウザ（Chrome か Edge）で https://play.qobuz.com を開き、ログインする
 2. F12 キーで開発者ツールを開く
-3. 「Application」（アプリケーション）タブ → 左の「Local Storage」 → `https://play.qobuz.com` を選ぶ
+3. 「Application」（アプリケーション）タブ → 左の「Local Storage」→ `https://play.qobuz.com` を選ぶ
 4. キーが `localuser` の行の値の中から、次の 2 つを控える
    - `"id"` の数字：ユーザー ID
-   - `"token"` の文字列：認証トークン
+   - `"token"` の文字列：トークン
 
-トークンはパスワードと同じように扱ってください。人に見せたり、チャットに貼ったりしないでください。
+> [!WARNING]
+> トークンはパスワードと同じです。人に見せたり、チャットや Issue に貼ったりしないでください。
 
-### 2. GitHub Actions で自動更新する
+### 3. ユーザー ID とトークンを GitHub に登録する
 
-1. このリポジトリの右上の「Fork」で、自分のアカウントに複製する
-2. 次の 2 つを Secrets に登録する。Windows なら、[scripts/register-secrets.cmd](scripts/register-secrets.cmd) と同じフォルダの `register-secrets.ps1` をダウンロードし、`register-secrets.cmd` をダブルクリックすると、1 段ずつ案内して登録します（[GitHub CLI](https://cli.github.com/) が必要）。手で登録するなら、複製したリポジトリの Settings → Secrets and variables → Actions → 「New repository secret」から
+案内スクリプトが、1 段ずつ質問しながら GitHub に登録します。先に [GitHub CLI](https://cli.github.com/) を入れておいてください。
 
-   | 名前 | 値 |
-   |---|---|
-   | `QOBUZ_USER_ID` | 1 で控えたユーザー ID |
-   | `QOBUZ_AUTH_TOKEN` | 1 で控えたトークン |
+PowerShell を開き、次の 3 つを 1 つずつ貼り付けて Enter を押します。
 
-3. 「Actions」タブを開き、「I understand my workflows, go ahead and enable them」を押す。fork したリポジトリでは、最初は Actions が止まっています
-4. 「chart」のワークフローを選び、「Run workflow」で一度手動で実行する。Qobuz に「Billboard JAPAN Hot 100」と「Billboard US Hot 100」ができます
+作業用のフォルダを作って移動する：
 
-あとは毎日 1 回（日本時間 9 時ごろ）自動で確認します。チャートの公開日が前回と同じなら何もしません。
+```powershell
+New-Item -ItemType Directory -Force "$HOME\qobuz-encore-setup" | Out-Null; Set-Location "$HOME\qobuz-encore-setup"
+```
 
-実行のたびに、Actions の画面の「Summary」に次の 2 つの一覧が出ます。
+案内スクリプトを取ってくる：
 
-- **見つからなかった曲：** Qobuz で見つからなかった曲です
-- **近さが低めの曲：** 念のため確かめてほしい曲です
+```powershell
+"register-secrets.ps1","register-secrets.cmd" | ForEach-Object { Invoke-WebRequest "https://raw.githubusercontent.com/kotaooka/qobuz-encore/main/scripts/$_" -OutFile $_ }
+```
 
-### 3. LiveFans のセトリからプレイリストを作る
+案内スクリプトを起動する：
 
-**GitHub の画面から（スマホでも可）**
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
+```
 
-1. 「Actions」タブ → 「livefans」 → 「Run workflow」を押す
-2. ライブのページの URL（例：`https://www.livefans.jp/events/1973415`）を入れて実行する
-   - 「照合の結果だけを見る」にチェックを入れると、プレイリストを変えずに結果だけを確かめられます
+「リポジトリ（owner/name）」と聞かれたら、あなたのリポジトリを `あなたの GitHub のユーザー名/qobuz-encore` の形で入れます。最後に「完了しました」と出れば登録できています。
 
-**PC のコマンドから**：下の「PC で使う」を見てください。
+<details>
+<summary>スクリプトを使わずに、手で登録するとき</summary>
 
-同じ URL で実行し直すと、新しく作らずに同じプレイリストの中身を入れ替えます。セトリが後から直されたときに使えます。
+あなたのリポジトリの Settings → Secrets and variables → Actions → 「New repository secret」で、次の 2 つを登録します。
 
-**ツアーの開催期間中のライブ**：LiveFans はセトリを非表示にしています。このあいだは、読むたびに曲順が変わり、ライブの順になっていないことがあります（2026-12-05 に同じ公演を 3 回読んで、3 回とも違う順でした）。このときは実行時に注意を出し、プレイリストの説明欄にもその旨を書きます。ツアーが終わってから同じ URL で実行し直すと、最新の内容に入れ替わります。
+| 名前 | 値 |
+|---|---|
+| `QOBUZ_USER_ID` | ユーザー ID |
+| `QOBUZ_AUTH_TOKEN` | トークン |
+
+</details>
+
+### 4. 自動更新を動かす
+
+1. あなたのリポジトリの「Actions」タブを開き、「I understand my workflows, go ahead and enable them」を押す（複製したリポジトリでは、最初は止まっています）
+2. 左の一覧から「chart」を選び、「Run workflow」→ 緑の「Run workflow」を押す
+3. 終わるまで待ちます。Qobuz に「Billboard JAPAN Hot 100」と「Billboard US Hot 100」ができていれば、設定は完了です
+
+あとは毎日 1 回（日本時間 9 時ごろ）自動で確かめ、チャートが新しい週になったときだけ中身を入れ替えます。
+
+## 使い方
+
+### チャートのプレイリスト
+
+何もしなくても毎日自動で更新されます。結果は、Actions の実行を開いたときの「Summary」で見られます。
+
+- **見つからなかった曲：** Qobuz で見つからなかった曲です（理由は下の「見つからない曲があるとき」）
+- **近さが低めの曲：** 選んだ曲が合っているか、念のため確かめてほしい曲です
+
+### ライブのセトリのプレイリスト
+
+1. LiveFans でライブのページを開き、URL を控える（例：`https://www.livefans.jp/events/1973415`）
+2. あなたのリポジトリの「Actions」タブ →「livefans」→「Run workflow」を押す
+3. URL を貼り付けて、緑の「Run workflow」を押す
+
+- 「プレイリストを変えずに、照合の結果だけを見る」にチェックを入れると、プレイリストを作らずに、見つかる曲だけを確かめられます
+- プレイリスト名は「アーティスト名 - ライブ名 - 会場名」です（例：`ナナヲアカリ - NANAOAKARI TOUR 2026「SIDE B」 - 梅田CLUB QUATTRO`）。日付は説明欄に書きます
+- アンコールを含む全曲を、ライブの順に入れます。メドレーは 1 曲ずつ、2 回演奏した曲は 2 回入れます。SE や MC は入れません
+- 同じ URL で実行し直すと、新しく作らずに同じプレイリストの中身を入れ替えます。セトリが後から直されたときに使えます
+
+> [!NOTE]
+> **ツアーの開催期間中のライブ**は、LiveFans がセトリを非表示にしていて、曲順がライブの順になっていないことがあります（読むたびに順番が変わります）。このときはプレイリストの説明欄にその旨を書きます。ツアーが終わってから同じ URL で実行し直すと、正しい順に入れ替わります。
+
+## 見つからない曲があるとき
+
+次のような曲は、入らないことがあります。
+
+- **Qobuz で配信されていない曲：** カバーや別の人の曲しか無い場合は、入れません
+- **配信前の新曲：** Qobuz にあっても、まだ再生できない曲は入れません。配信が始まれば、次の更新で入ります
+- **アーティスト名の表記が違う曲：** Qobuz がアーティスト名を別の表記（ローマ字など）で持っていると、見つからない扱いになります。曲名が同じでもアーティストが違う曲は、間違いを避けるために入れません
+- **カバー曲（セトリ）：** 演奏したアーティストの版が Qobuz に無ければ、見つからない扱いになります
+- **日本のアカウントと US チャート：** 日本のアカウントでは、US チャートの曲の一部が Qobuz に無いことがあります
+
+全角と半角、`feat.` の表記、括弧の中の副題などの表記ゆれは、整えてから比べます。カラオケやインストより、原曲の版を選びます。
+
+## 好みに合わせて変える
+
+あなたのリポジトリの Settings → Secrets and variables → Actions →「Variables」タブ →「New repository variable」で登録します。
+
+| 名前 | 中身 |
+|---|---|
+| `QOBUZ_ENCORE_PUBLIC` | `true` にすると、プレイリストを公開で作ります（既定は非公開）。作るときだけ効きます。作った後の公開・非公開は Qobuz のアプリで変えてください |
+| `QOBUZ_ENCORE_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） |
+| `QOBUZ_ENCORE_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） |
+
+チャートのプレイリストは名前で探して更新します。名前を変えると、次の実行で新しいプレイリストを作ります（前のプレイリストは残ります）。
+
+## 困ったとき
+
+**「Qobuz の認証に失敗しました」と出る**
+
+トークンの期限が切れたか、パスワードを変えた可能性があります。「はじめの設定」の 2 と 3 をやり直して、新しいトークンを登録し直してください（同じ名前で登録すると上書きされます）。
+
+**毎日の自動更新が止まった**
+
+GitHub は、60 日間更新の無いリポジトリで、定期実行を自動で止めます。「Actions」タブ →「chart」を開き、表示される「Enable workflow」を押してください。
+
+**「app_id を取得できませんでした」と出る**
+
+Qobuz の Web プレイヤーが変わった可能性があります。[Issue](https://github.com/kotaooka/qobuz-encore/issues) で知らせてください。
+
+**案内スクリプトが動かない**
+
+「はじめの設定」の 3 の下にある「手で登録するとき」の方法で登録してください。
 
 ## PC で使う
 
-[uv](https://docs.astral.sh/uv/) を入れてから、次を実行します（Windows の PowerShell の例）。
+GitHub を使わずに、PC のコマンドからも動かせます。[uv](https://docs.astral.sh/uv/) を入れてから、PowerShell で次を実行します。
 
 ```powershell
 uv tool install git+https://github.com/kotaooka/qobuz-encore
 ```
 
-ユーザー ID とトークンを環境変数に入れて実行します。
+ユーザー ID とトークンを入れます（PowerShell を開き直したら、もう一度入れます）。
 
 ```powershell
 $env:QOBUZ_USER_ID = "<ユーザー ID>"
@@ -92,141 +180,45 @@ $env:QOBUZ_USER_ID = "<ユーザー ID>"
 $env:QOBUZ_AUTH_TOKEN = Read-Host "トークン" -MaskInput
 ```
 
+セトリのプレイリストを作る：
+
 ```powershell
 qobuz-encore livefans https://www.livefans.jp/events/1973415
 ```
 
-### コマンド
+チャートのプレイリストを更新する（`jp` か `us`）：
 
-```
-qobuz-encore chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-encore --help | --version
+```powershell
+qobuz-encore chart jp
 ```
 
-| オプション | 意味 |
-|---|---|
-| `--force` | チャートが前回と同じでも入れ替える |
-| `--dry-run` | プレイリストを変えずに、照合の結果だけを表示する（チャートが前回と同じでも照合する） |
-| `--fetch-only` | Qobuz に接続せず、読み取った曲の一覧だけを表示する（ユーザー ID とトークンが無くても使える） |
-| `--json` | 結果を JSON で標準出力に出す（形は下の「JSON の形」） |
-| `--verbose` | 見つからなかった曲ごとに、Qobuz の検索で曲名が近かった候補を 3 つまで表示する（見つからない理由を調べるとき）。配信前などで再生できない曲には「（Qobuz で再生できない曲）」と付ける |
+プレイリストを変えずに、見つかる曲と見つからない理由を確かめる：
 
-進み具合と結果の要約は標準エラーに出します。
-
-**終了コード**
-
-| コード | 意味 |
-|---|---|
-| 0 | 成功（見つからない曲があっても成功） |
-| 1 | 取得・通信・認証の失敗 |
-| 2 | 使い方の誤り（URL の誤り・引数の不足など） |
-
-### JSON の形
-
-`--json` の出力：
-
-```json
-{
-  "kind": "chart",
-  "playlist": {"name": "Billboard JAPAN Hot 100", "id": 123, "action": "updated", "public": false},
-  "source": {"url": "https://www.billboard-japan.com/charts/detail?a=hot100", "date": "2026-12-02"},
-  "counts": {"total": 100, "added": 97, "missing": 3, "low_confidence": 5},
-  "tracks": [
-    {"position": 1, "title": "曲名", "artist": "アーティスト", "label": "", "status": "matched",
-     "qobuz": {"id": 456, "title": "曲名", "version": "", "artists": ["アーティスト"], "score": 1.0}}
-  ]
-}
+```powershell
+qobuz-encore chart jp --dry-run --verbose
 ```
 
-各項目の値：
+新しい版にする：
 
-- `kind`：`chart` か `livefans`
-- `action`
-  - `created`：作った
-  - `updated`：入れ替えた
-  - `unchanged`：チャートが同じなので何もしなかった
-  - `dry-run`：確認だけ
-- `status`
-  - `matched`：見つかった
-  - `low_confidence`：近さが低め
-  - `missing`：見つからない（`qobuz` は `null`）
-- `label`：`アンコール`、`メドレー`、または空
+```powershell
+uv tool install --force git+https://github.com/kotaooka/qobuz-encore
+```
 
-`--fetch-only --json` の出力は、`{"kind", "source", "entries": [{"position", "title", "artist", "label"}]}` です。
+ほかのオプション、JSON での出力、終了コードは [docs/reference.md](docs/reference.md) にあります。
 
-### 設定（環境変数）
+## 送る情報とアクセスの間隔
 
-GitHub Actions では、`QOBUZ_` で始まる 3 つを Secrets に、`QOBUZ_ENCORE_` で始まるものを Variables に登録します。
-
-| 名前 | 中身 | 必須 |
+| 送り先 | 送るもの | 間隔 |
 |---|---|---|
-| `QOBUZ_USER_ID` | Qobuz のユーザー ID | 必須 |
-| `QOBUZ_AUTH_TOKEN` | Qobuz の認証トークン | 必須 |
-| `QOBUZ_APP_ID` | Qobuz の Web プレイヤーの app_id。普段は自動で取得するので不要。自動の取得が失敗するようになったときだけ設定する | 任意 |
-| `QOBUZ_ENCORE_PUBLIC` | `true` にすると、プレイリストを公開で作る（既定は非公開）。作るときだけ効く。作った後の公開・非公開は Qobuz のアプリで変える | 任意 |
-| `QOBUZ_ENCORE_NAME_JP` | JAPAN Hot 100 のプレイリスト名（既定：`Billboard JAPAN Hot 100`） | 任意 |
-| `QOBUZ_ENCORE_NAME_US` | US Hot 100 のプレイリスト名（既定：`Billboard US Hot 100`） | 任意 |
-
-**プレイリスト名を変えたとき**：このツールは、名前が同じ自分のプレイリストを更新します。名前を変えると、次の実行で新しいプレイリストを作ります。
-
-## 曲の選び方と制限
-
-- 「曲名＋アーティスト」「曲名だけ」「アーティスト名だけ」の順に Qobuz を検索し、アーティストが一致する曲のうち、いちばん近い 1 曲を選びます
-- それでも見つからなければ、そのアーティストのアルバムを開いて探します。Qobuz の曲の検索には出てこない曲があるためです
-  - 曲名と似た名前のアルバム（シングル）から先に開き、見つかった時点でやめます
-  - 開く上限は、セトリでは 150 枚、チャートでは 1 アーティストあたり 40 枚です
-  - この分だけ時間がかかります（Qobuz へのアクセスは 1 秒に 1 回まで）
-  - 全角と半角、feat. の表記、括弧の中の副題などの表記ゆれは、整えてから比べます
-  - カラオケやインストの版より、原曲の版を選びます。聴けない曲（配信前の新曲など）は選びません。配信が始まれば、次の更新で入ります
-- 曲名が同じでもアーティストが違う曲は入れません。Qobuz がアーティスト名を別の表記（ローマ字など）で持っている曲は、見つからない扱いになります
-- **カバー曲**：LiveFans のページには原曲のアーティストが書かれていないので、演奏したアーティストの版が Qobuz に無ければ、見つからない扱いになります
-- **入れる曲**
-  - メドレーの曲は、1 曲ずつ入れます
-  - 同じ曲を 2 回演奏したときは、2 回入れます
-  - SE や MC の行は入れません
-- **セトリの名前：** プレイリスト名は「アーティスト名 - ライブ名 - 会場名」です（例：`ナナヲアカリ - NANAOAKARI TOUR 2026「SIDE B」 - 梅田CLUB QUATTRO`）
-  - 会場名の後ろの都道府県は付けません
-  - 日付は入れないので、同じ会場で 2 日続けた公演は同じ名前になります。日付は説明欄で見分けられます
-  - 同じ URL で実行し直すと、名前もこの形に直します
-- **日本のアカウントと US チャート：** 日本のアカウントでは、US チャートの曲の一部が Qobuz に無いことがあります
-
-## アクセスの間隔と外部への送信
-
-| 送り先 | 何を | なぜ | 間隔 |
-|---|---|---|---|
-| www.billboard-japan.com | 通常のページの取得（あなたの情報は送らない） | チャートを読むため | 10 秒以上あける。Actions では 1 日 1 回 |
-| www.livefans.jp | 通常のページの取得（あなたの情報は送らない） | セトリを読むため | 10 秒以上あける。実行ごとに 1 回 |
-| www.qobuz.com・play.qobuz.com | ユーザー ID・トークン・検索する曲名・プレイリストの中身 | プレイリストを作るため | 1 秒以上あける |
+| www.billboard-japan.com | 通常のページの取得だけ（あなたの情報は送りません） | 10 秒以上あける。自動更新では 1 日 1 回 |
+| www.livefans.jp | 通常のページの取得だけ（あなたの情報は送りません） | 10 秒以上あける。実行ごとに 1 回 |
+| www.qobuz.com・play.qobuz.com | ユーザー ID、トークン、検索する曲名、プレイリストの中身 | 1 秒以上あける |
 
 - 送信元の名前（User-Agent）は `qobuz-encore/<版> (+https://github.com/kotaooka/qobuz-encore)` です
 - 利用状況の解析や送信（テレメトリ）はしません
-
-## 困ったとき
-
-**「Qobuz の認証に失敗しました」と出る（トークンの取り直し）**
-
-トークンの期限が切れた可能性があります。
-
-1. 上の「1. Qobuz のユーザー ID とトークンを取り出す」で、トークンを取り直す
-2. Secrets の `QOBUZ_AUTH_TOKEN` を新しい値で更新する（同じ名前で登録し直す）
-
-**毎日の自動更新が止まった**
-
-GitHub は、60 日間コミットの無い公開リポジトリで、定期実行を自動で止めます。
-
-1. 「Actions」タブ → 「chart」を開く
-2. 表示される「Enable workflow」を押す
-
-**「app_id を取得できませんでした」と出る**
-
-Qobuz の Web プレイヤーが変わった可能性があります。Issue で知らせてください。
 
 ## ライセンス
 
 MIT（[LICENSE](LICENSE)）。依存ライブラリ：httpx（BSD-3-Clause）、selectolax（MIT）。
 
-## 開発者向け
-
-[docs/development.md](docs/development.md)
+開発に参加する方は [docs/development.md](docs/development.md) を見てください。

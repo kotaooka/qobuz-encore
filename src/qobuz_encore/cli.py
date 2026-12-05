@@ -133,7 +133,7 @@ def _run(args: argparse.Namespace, env: Mapping[str, str], out: TextIO, err: Tex
         if not settings.user_id or not settings.auth_token:
             raise EncoreError(
                 "Qobuz の認証情報がありません。環境変数 QOBUZ_USER_ID と QOBUZ_AUTH_TOKEN を設定してください"
-                f"（取り出し方は README の「Qobuz のトークンを取り出す」：{REPO_URL}）"
+                f"（取り出し方は README の「Qobuz のユーザー ID とトークンを控える」：{REPO_URL}）"
             )
         qobuz = qobuz_factory(http, throttle, settings)
         progress = _progress(err)
