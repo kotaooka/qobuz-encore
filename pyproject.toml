@@ -1,6 +1,6 @@
 [project]
 name = "qobuz-playlist-maker"
-version = "0.2.1"
+version = "0.3.0"
 description = "Billboard のチャートと LiveFans のセトリから Qobuz のプレイリストを作る"
 readme = "README.md"
 license = "MIT"

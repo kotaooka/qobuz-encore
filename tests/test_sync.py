@@ -284,15 +284,19 @@ def test_album_walk_respects_cap(monkeypatch):
     assert len([x for x in q.queries if x[0] == "album"]) == 3
 
 
-def test_hidden_setlist_is_noted_in_description():
+def test_description_notes_order_and_hidden():
     q = FakeQobuz(SL_CATALOG)
     s = setlist()
     s.hidden = True
     sync_setlist(q, s, public=False, dry_run=False, now=NOW)
-    assert "曲順" in q.playlists[0]["description"]
+    assert "曲順はライブの順ではありません" in q.playlists[0]["description"]
+    assert "開催期間中" in q.playlists[0]["description"]
     q2 = FakeQobuz(SL_CATALOG)
-    sync_setlist(q2, setlist(), public=False, dry_run=False, now=NOW)
+    s2 = setlist()
+    s2.ordered = True
+    sync_setlist(q2, s2, public=False, dry_run=False, now=NOW)
     assert "曲順" not in q2.playlists[0]["description"]
+    assert "開催期間中" not in q2.playlists[0]["description"]
 
 
 def us_chart(*entries):

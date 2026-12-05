@@ -145,4 +145,33 @@ def test_hidden_setlist_warns(capsys, fixture_text):
     respx.get(LF_URL).mock(return_value=httpx.Response(200, text=fixture_text("livefans_event_notyet.html")))
     code, out, err, _ = run(["livefans", LF_URL, "--fetch-only"], capsys)
     assert code == 0
-    assert "開催期間中" in err and "曲順" in err
+    assert "開催期間中" in err
+
+
+@respx.mock
+def test_without_order_warns_about_order(capsys, fixture_text):
+    respx.get(LF_URL).mock(return_value=httpx.Response(200, text=fixture_text("livefans_event.html")))
+    code, out, err, _ = run(["livefans", LF_URL, "--fetch-only"], capsys)
+    assert code == 0
+    assert "--order" in err
+
+
+@respx.mock
+def test_order_file_sets_live_order(capsys, fixture_text, tmp_path):
+    respx.get(LF_URL).mock(return_value=httpx.Response(200, text=fixture_text("livefans_event.html")))
+    code, out, err, _ = run(["livefans", LF_URL, "--fetch-only"], capsys)
+    first = [line.split(". ", 1)[1].rsplit(" / ", 1)[0] for line in out.splitlines() if ". " in line]
+    order = tmp_path / "order.txt"
+    order.write_text(chr(10).join(reversed(first)) + chr(10), encoding="utf-8")
+    code, out, err, _ = run(["livefans", LF_URL, "--fetch-only", "--order", str(order)], capsys)
+    assert code == 0
+    again = [line.split(". ", 1)[1].rsplit(" / ", 1)[0] for line in out.splitlines() if ". " in line]
+    assert again == list(reversed(first))
+    assert "--order" not in err
+
+
+@respx.mock
+def test_order_file_missing_is_usage_error(capsys, fixture_text, tmp_path):
+    respx.get(LF_URL).mock(return_value=httpx.Response(200, text=fixture_text("livefans_event.html")))
+    code, out, err, _ = run(["livefans", LF_URL, "--fetch-only", "--order", str(tmp_path / "none.txt")], capsys)
+    assert code == 2

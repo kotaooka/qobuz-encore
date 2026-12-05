@@ -179,13 +179,15 @@ def chart_description(chart: Chart, now: datetime, missing: int) -> str:
     )
 
 
-HIDDEN_NOTE = "開催期間中のセトリのため、曲順がライブの順になっていないことがあります"
+HIDDEN_NOTE = "開催期間中のセトリのため、曲が後で変わることがあります"
+ORDER_NOTE = "曲順はライブの順ではありません"
 
 
 def setlist_description(setlist: Setlist, now: datetime, missing: int) -> str:
     return (
         f"{setlist.artist} {setlist.date} {setlist.venue} のセットリスト（LiveFans: {setlist.url} ）。"
         f"qobuz-playlist-maker で作成。更新：{_stamp(now)}／見つからなかった曲：{missing}"
+        + ("" if setlist.ordered else f"／{ORDER_NOTE}")
         + (f"／{HIDDEN_NOTE}" if setlist.hidden else "")
     )
 

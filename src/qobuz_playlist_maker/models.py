@@ -28,3 +28,4 @@ class Setlist:
     date: str
     entries: list[Entry] = field(default_factory=list)
     hidden: bool = False
+    ordered: bool = False
