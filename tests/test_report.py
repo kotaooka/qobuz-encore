@@ -61,7 +61,7 @@ def test_verbose_marks_unstreamable_candidates():
 def test_verbose_shows_artist_ids():
     chart = Chart("us", "Billboard US Hot 100", "2026-12-02", "https://example.invalid/c", [Entry(1, "Snow Song", "Fictional Singer")])
     q = FakeQobuz({"Snow Song": [c(2, "Snow Song", "ベツノ・ヒト", artist_ids=(501,))]})
-    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    q.artists = {"Fictional Singer": [(500, "Fictional Singer")]}
     text = text_summary(sync_chart(q, chart, name="x", public=False, force=False, dry_run=True, now=NOW), verbose=True)
     assert "アーティスト検索：ID 500" in text
     assert "候補：Snow Song / ベツノ・ヒト［ID 501］" in text
