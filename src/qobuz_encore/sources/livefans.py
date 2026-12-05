@@ -65,4 +65,5 @@ def parse_event(html: str, url: str) -> Setlist:
     if not entries:
         raise EncoreError(f"セットリストに曲がありません（{url}）。まだ登録されていない可能性があります")
 
-    return Setlist(url=url, artist=artist, title=title, venue=venue, date=date, entries=entries)
+    hidden = block.css_first("div.notyet") is not None
+    return Setlist(url=url, artist=artist, title=title, venue=venue, date=date, entries=entries, hidden=hidden)

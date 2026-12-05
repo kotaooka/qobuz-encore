@@ -56,6 +56,11 @@ def test_event_info(fixture_text):
 def test_hidden_setlist_during_tour_is_read(fixture_text):
     setlist = parse_event(fixture_text("livefans_event_notyet.html"), URL)
     assert [e.title for e in setlist.entries] == ["はじまりの歌", "Higher's Sky"]
+    assert setlist.hidden is True
+
+
+def test_visible_setlist_is_not_hidden(fixture_text):
+    assert parse_event(fixture_text("livefans_event.html"), URL).hidden is False
 
 
 def test_alternative_layout(fixture_text):

@@ -138,3 +138,11 @@ def test_qobuz_error_exit_1(capsys, fixture_text):
     assert code == 1
     assert "認証に失敗" in err
     assert "tok" not in err.replace("QOBUZ_AUTH_TOKEN", "")
+
+
+@respx.mock
+def test_hidden_setlist_warns(capsys, fixture_text):
+    respx.get(LF_URL).mock(return_value=httpx.Response(200, text=fixture_text("livefans_event_notyet.html")))
+    code, out, err, _ = run(["livefans", LF_URL, "--fetch-only"], capsys)
+    assert code == 0
+    assert "開催期間中" in err and "曲順" in err

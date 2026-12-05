@@ -27,3 +27,4 @@ class Setlist:
     venue: str
     date: str
     entries: list[Entry] = field(default_factory=list)
+    hidden: bool = False
