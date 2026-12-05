@@ -6,7 +6,7 @@ Billboard のチャート（JAPAN Hot 100・US Hot 100）と LiveFans のセト�
 - 返答は日本語。コード内コメントは書かない。
 - 「できた」と言う前に実際に動かして確かめる（`uv run pytest`、実際のページでの `--fetch-only`）。確かめていないものは未確認と書く。
 - 頼まれていない変更はしない。範囲外の問題は Issue に起票する（ラベル：不具合／改善）。
-- 挙動を変えたら README も同じコミットで直す。
+- 挙動を変えたら README も同じコミットで直す。README は日本語（README.md）と英語（README.en.md）の 2 つがあり、両方を同じ内容にそろえる。
 - 未確認のままマージした項目は Issue（ラベル：要確認）にある。作業を始めるときに見て、確かめられるものは確かめて閉じる。
 - 実際のページの HTML はリポジトリに入れない。fixture は構造だけを写し、曲名などは架空にする。
 - 外部サイトへのアクセスの間隔は `src/qobuz_playlist_maker/http.py` の `MIN_INTERVAL` だけで決める。README の「送る情報とアクセスの間隔」と docs/reference.md と合わせる。

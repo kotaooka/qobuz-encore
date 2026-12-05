@@ -1,5 +1,7 @@
 # qobuz-playlist-maker
 
+日本語 | [English](README.en.md)
+
 Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。
 
 - **チャート：** 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作り、毎日自動で更新します。どちらのチャートも [Billboard JAPAN](https://www.billboard-japan.com/) のサイトから読み取ります
@@ -7,23 +9,46 @@ Billboard のヒットチャートや、ライブのセットリストを、Qobu
 
 ## 使い方の流れ
 
+青は**あなたがすること**、緑は**自動で動くこと**です。
+
+**はじめの設定（1 回だけ）**
+
 ```mermaid
-flowchart TD
-    A["はじめの設定（1 回だけ）<br>Fork → トークンを控える → GitHub に登録"] --> B["Actions の chart を一度動かす"]
-    B --> C["Qobuz に JAPAN Hot 100 と<br>US Hot 100 のプレイリストができる"]
-    C --> D["毎日 9 時ごろに自動で確認"]
-    D -->|"チャートが新しい週"| E["中身を入れ替える"]
-    D -->|"同じ週"| F["何もしない"]
-    A --> G["LiveFans でライブのページの URL を控える"]
-    G --> H["Actions の livefans に URL を入れて動かす"]
-    H --> I["Qobuz にセトリのプレイリストができる"]
-    I -->|"セトリが直されたら<br>同じ URL でもう一度"| H
+flowchart LR
+    A["① Fork する"] --> B["② Qobuz の<br>トークンを控える"] --> C["③ GitHub に<br>登録する"] --> D["④ chart を<br>一度動かす"] --> E["Qobuz に<br>チャートの<br>プレイリストが<br>2 つできる"]
+    classDef you fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef auto fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,B,C,D you
+    class E auto
+```
+
+**チャート（毎日自動）**
+
+```mermaid
+flowchart LR
+    A["毎日 9 時ごろ"] --> B{"Billboard JAPAN に<br>新しい週の<br>チャートがある？"}
+    B -->|はい| C["Qobuz で<br>曲を探す"] --> D["プレイリストを<br>入れ替える"]
+    B -->|いいえ| E["何もしない"]
+    classDef auto fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,B,C,D,E auto
+```
+
+**ライブのセトリ（見たいライブごとに）**
+
+```mermaid
+flowchart LR
+    A["LiveFans で<br>ライブのページを開く"] --> B["URL と<br>セットリストを<br>コピーする"] --> C["Actions の livefans に<br>貼って動かす"] --> D["Qobuz で<br>曲を探す"] --> E["セトリの<br>プレイリストが<br>できる"]
+    classDef you fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef auto fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class A,B,C you
+    class D,E auto
 ```
 
 ## 注意事項・免責事項
 
 - **Qobuz の公式な API は使っていません。** Qobuz の Web プレイヤーの仕組みと、あなた自身のログイン情報を使って動きます（streamrip などの既存のツールと同じ方法です）。**利用は各自の責任で行ってください**
 - **LiveFans のセトリは、私的使用の範囲で使ってください。** プレイリストは、既定では非公開で作ります
+- **このツールは、Qobuz・LiveFans・Billboard（Billboard JAPAN を含む）のいずれとも関係がありません。** 各社の公式なツールではなく、各社から承認や支援を受けたものでもありません。Qobuz、LiveFans、Billboard は、それぞれの権利者の商標です
 
 ## 必要なもの
 
@@ -114,29 +139,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
 4. 1 つ目の欄に URL を、「曲順」の欄にコピーしたセトリを貼り付けて、緑の「Run workflow」を押す
 
 > [!IMPORTANT]
-> **曲順のために、セトリのコピーを貼ってください。** LiveFans は、ブラウザ以外から読んだページでは曲順を混ぜて返します。このツールは曲の一覧をページから読み、並び順だけをコピーしたセトリから取ります。貼らなかったときは、曲は入りますが順番がライブの順になりません（プレイリストの説明欄にその旨を書きます）。
+> 「曲順」の欄は空でも動きますが、そのときは曲順がライブの順になりません。LiveFans はブラウザ以外には曲順を混ぜて返すためです。
 
 - 「プレイリストを変えずに、照合の結果だけを見る」にチェックを入れると、プレイリストを作らずに、見つかる曲だけを確かめられます
 - プレイリスト名は「アーティスト名 - ライブ名 - 会場名」です（例：`ナナヲアカリ - NANAOAKARI TOUR 2026「SIDE B」 - 梅田CLUB QUATTRO`）。日付は説明欄に書きます
 - アンコールを含む全曲を入れます。メドレーは 1 曲ずつ、2 回演奏した曲は 2 回入れます。SE や MC は入れません
-- 同じ URL で実行し直すと、新しく作らずに同じプレイリストの中身を入れ替えます。セトリが後から直されたときに使えます
-
-> [!NOTE]
-> **ツアーの開催期間中のライブ**は、セトリが後から直されることがあります。ツアーが終わってから同じ URL で実行し直すと、最新の内容に入れ替わります。
+- 同じ URL でもう一度動かすと、同じプレイリストの中身を入れ替えます（ツアー中にセトリが直されたときなど）
 
 ## 見つからない曲があるとき
 
-次のような曲は、入らないことがあります。
+- **Qobuz に無い曲：** 本人の版が無く、カバーしか無い曲は入れません
+- **配信前の新曲：** 配信が始まれば、次の更新で入ります
+- **アーティストを確かめられない曲：** 曲名が同じでも別の人の曲は、間違いを避けるために入れません
+- **日本のアカウントと US チャート：** 日本の Qobuz に無い洋楽があります
 
-- **Qobuz で配信されていない曲：** カバーや別の人の曲しか無い場合は、入れません
-- **配信前の新曲：** Qobuz にあっても、まだ再生できない曲は入れません。配信が始まれば、次の更新で入ります
-- **アーティストが確かめられない曲：** 日本の Qobuz は、洋楽のアーティスト名をカタカナで表示します（Mariah Carey → マライア・キャリー など）。このときは Qobuz が持っている英字の表記（Mariah Carey なら mariah-carey）と比べて入れますが、確かめられなければ入れません。曲名が同じでもアーティストが違う曲は、間違いを避けるために入れません
-- **カバー曲（セトリ）：** 演奏したアーティストの版が Qobuz に無ければ、見つからない扱いになります
-- **日本のアカウントと US チャート：** 日本のアカウントでは、US チャートの曲の一部が Qobuz に無いことがあります
+## 詳しい情報
 
-全角と半角、`feat.` の表記、括弧の中の副題などの表記ゆれは、整えてから比べます。カラオケやインストより、原曲の版を選びます。
-
-## 好みに合わせて変える
+<details>
+<summary><b>好みに合わせて変える</b></summary>
 
 あなたのリポジトリの Settings → Secrets and variables → Actions →「Variables」タブ →「New repository variable」で登録します。
 
@@ -148,7 +168,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
 
 チャートのプレイリストは名前で探して更新します。名前を変えると、次の実行で新しいプレイリストを作ります（前のプレイリストは残ります）。
 
-## 困ったとき
+</details>
+
+<details>
+<summary><b>困ったとき</b></summary>
 
 **「Qobuz の認証に失敗しました」と出る**
 
@@ -170,7 +193,10 @@ Qobuz の Web プレイヤーが変わった可能性があります。[Issue](h
 
 「はじめの設定」の 3 の下にある「手で登録するとき」の方法で登録してください。
 
-## PC で使う
+</details>
+
+<details>
+<summary><b>PC で使う</b></summary>
 
 GitHub を使わずに、PC のコマンドからも動かせます。[uv](https://docs.astral.sh/uv/) を入れてから、PowerShell で次を実行します。
 
@@ -218,7 +244,10 @@ uv tool install --force git+https://github.com/kotaooka/qobuz-playlist-maker
 
 ほかのオプション、JSON での出力、終了コードは [docs/reference.md](docs/reference.md) にあります。
 
-## 送る情報とアクセスの間隔
+</details>
+
+<details>
+<summary><b>送る情報とアクセスの間隔</b></summary>
 
 | 送り先 | 送るもの | 間隔 |
 |---|---|---|
@@ -228,6 +257,8 @@ uv tool install --force git+https://github.com/kotaooka/qobuz-playlist-maker
 
 - 送信元の名前（User-Agent）は `qobuz-playlist-maker/<版> (+https://github.com/kotaooka/qobuz-playlist-maker)` です
 - 利用状況の解析や送信（テレメトリ）はしません
+
+</details>
 
 ## ライセンス
 
