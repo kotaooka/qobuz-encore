@@ -11,6 +11,10 @@ on:
         description: "プレイリストを変えずに、照合の結果だけを見る"
         type: boolean
         default: false
+      verbose:
+        description: "見つからなかった曲の候補とアーティストの ID をログに出す"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ jobs:
       QOBUZ_PLAYLIST_MAKER_PUBLIC: ${{ vars.QOBUZ_PLAYLIST_MAKER_PUBLIC }}
       EVENT_URL: ${{ inputs.url }}
       DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+      VERBOSE: ${{ inputs.verbose && '--verbose' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,4 +40,4 @@ jobs:
           python-version: "3.13"
       - run: uv sync --locked --no-dev
       - name: Create playlist
-        run: uv run --no-sync qobuz-playlist-maker livefans "$EVENT_URL" $DRY_RUN
+        run: uv run --no-sync qobuz-playlist-maker livefans "$EVENT_URL" $DRY_RUN $VERBOSE
