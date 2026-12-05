@@ -25,15 +25,15 @@ class FakeQobuz:
         self.queries.append(("artist", query))
         return [(aid, name) for aid, name in self.artists.get(query, [])]
 
-    def artist_album_ids(self, artist_id, max_albums=40):
+    def artist_albums(self, artist_id, max_albums=500):
         self.queries.append(("albums", artist_id))
-        return list(self.albums.get(artist_id, {}).keys())[:max_albums]
+        return [(aid, title) for aid, (title, _) in self.albums.get(artist_id, {}).items()][:max_albums]
 
     def album_tracks(self, album_id):
         self.queries.append(("album", album_id))
         for albums in self.albums.values():
             if album_id in albums:
-                return list(albums[album_id])
+                return list(albums[album_id][1])
         return []
 
     def own_playlists(self):

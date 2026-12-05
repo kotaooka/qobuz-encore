@@ -209,14 +209,14 @@ def test_search_artists():
 
 
 @respx.mock
-def test_artist_album_ids_paged_and_capped():
+def test_artist_albums_paged():
     mock_login(respx)
-    page1 = {"id": 77, "albums": {"total": 3, "items": [{"id": "a1"}, {"id": "a2"}]}}
-    page2 = {"id": 77, "albums": {"total": 3, "items": [{"id": "a3"}]}}
+    page1 = {"id": 77, "albums": {"total": 3, "items": [{"id": "a1", "title": "T1"}, {"id": "a2", "title": "T2"}]}}
+    page2 = {"id": 77, "albums": {"total": 3, "items": [{"id": "a3", "title": "T3"}]}}
     route = respx.get(f"{API}/artist/get").mock(side_effect=[httpx.Response(200, json=page1), httpx.Response(200, json=page2)])
     client = make_client(app_id="999")
     client.login()
-    assert client.artist_album_ids(77, max_albums=10) == ["a1", "a2", "a3"]
+    assert client.artist_albums(77) == [("a1", "T1"), ("a2", "T2"), ("a3", "T3")]
     params = parse_qs(route.calls[0].request.url.query.decode())
     assert params["extra"] == ["albums"] and params["artist_id"] == ["77"]
 

@@ -86,19 +86,19 @@ class QobuzClient:
         data = self._call("GET", "artist/search", params={"query": query, "limit": limit})
         return [(int(a["id"]), a.get("name") or "") for a in (data.get("artists") or {}).get("items") or [] if a.get("id") is not None]
 
-    def artist_album_ids(self, artist_id: int, max_albums: int = 40) -> list[str]:
-        ids: list[str] = []
+    def artist_albums(self, artist_id: int, max_albums: int = 500) -> list[tuple[str, str]]:
+        albums: list[tuple[str, str]] = []
         offset = 0
-        while len(ids) < max_albums:
-            limit = min(PAGE_ALBUMS, max_albums - len(ids))
+        while len(albums) < max_albums:
+            limit = min(PAGE_ALBUMS, max_albums - len(albums))
             data = self._call("GET", "artist/get", params={"artist_id": artist_id, "extra": "albums", "limit": limit, "offset": offset})
             block = data.get("albums") or {}
             items = block.get("items") or []
-            ids += [str(a["id"]) for a in items if a.get("id") is not None]
+            albums += [(str(a["id"]), a.get("title") or "") for a in items if a.get("id") is not None]
             offset += len(items)
             if not items or offset >= int(block.get("total") or 0):
                 break
-        return ids[:max_albums]
+        return albums[:max_albums]
 
     def album_tracks(self, album_id: str) -> list[Candidate]:
         data = self._call("GET", "album/get", params={"album_id": album_id})

@@ -217,7 +217,7 @@ def test_found_through_artist_search():
 def test_found_by_walking_artist_albums():
     q = FakeQobuz()
     q.artists = {"架空バンド": [(9, "Other"), (7, "架空バンド")]}
-    q.albums = {7: {"a1": [c(41, "だらだらり", "架空バンド")], "a2": [c(42, "FASHION", "架空バンド")]}}
+    q.albums = {7: {"a1": ("だらだらり", [c(41, "だらだらり", "架空バンド")]), "a2": ("DOPING", [c(42, "FASHION", "架空バンド")])}}
     s = setlist()
     s.entries = [Entry(1, "だらだらり", "架空バンド"), Entry(2, "FASHION", "架空バンド"), Entry(3, "無い曲", "架空バンド")]
     result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
@@ -234,3 +234,34 @@ def test_album_walk_skipped_when_artist_not_found():
     result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
     assert result.missing
     assert not [x for x in q.queries if x[0] == "albums"]
+
+
+def test_album_with_song_title_is_opened_first_and_walk_stops_when_found():
+    q = FakeQobuz()
+    q.artists = {"架空バンド": [(7, "架空バンド")]}
+    q.albums = {7: {f"x{i}": (f"別のアルバム {i}", [c(100 + i, f"別の曲 {i}", "架空バンド")]) for i in range(10)}}
+    q.albums[7]["s1"] = ("だらだらり", [c(41, "だらだらり", "架空バンド")])
+    s = setlist()
+    s.entries = [Entry(1, "だらだらり", "架空バンド")]
+    result = sync_setlist(q, s, public=False, dry_run=True, now=NOW)
+    assert result.tracks[0].match.candidate.id == 41
+    assert [x for x in q.queries if x[0] == "album"] == [("album", "s1")]
+
+
+def test_album_cap_differs_for_chart_and_setlist():
+    from qobuz_encore import sync
+
+    assert sync.SETLIST_MAX_ALBUMS > sync.CHART_MAX_ALBUMS
+
+
+def test_album_walk_respects_cap(monkeypatch):
+    from qobuz_encore import sync
+
+    monkeypatch.setattr(sync, "SETLIST_MAX_ALBUMS", 3)
+    q = FakeQobuz()
+    q.artists = {"架空バンド": [(7, "架空バンド")]}
+    q.albums = {7: {f"x{i}": (f"アルバム {i}", [c(100 + i, f"曲 {i}", "架空バンド")]) for i in range(10)}}
+    s = setlist()
+    s.entries = [Entry(1, "無い曲", "架空バンド")]
+    sync_setlist(q, s, public=False, dry_run=True, now=NOW)
+    assert len([x for x in q.queries if x[0] == "album"]) == 3
