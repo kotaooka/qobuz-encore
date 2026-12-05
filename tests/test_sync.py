@@ -1,0 +1,141 @@
+from datetime import datetime, timezone
+
+from fakes import FakeQobuz, c
+
+from qobuz_encore.models import Chart, Entry, Setlist
+from qobuz_encore.sync import chart_description, setlist_playlist_name, sync_chart, sync_setlist
+
+NOW = datetime(2026, 12, 5, 0, 0, tzinfo=timezone.utc)
+
+
+def chart(date="2026-12-02"):
+    return Chart(
+        key="jp",
+        name="Billboard JAPAN Hot 100",
+        chart_date=date,
+        url="https://www.billboard-japan.com/charts/detail?a=hot100",
+        entries=[
+            Entry(1, "ひかりの粒 (feat. 架空シンガー)", "テスト楽団"),
+            Entry(2, "誰も知らない曲", "無名の人"),
+            Entry(3, "Lemon", "米津玄師"),
+        ],
+    )
+
+
+CATALOG = {
+    "ひかりの粒": [c(11, "ひかりの粒", "テスト楽団 feat. 架空シンガー")],
+    "Lemon": [c(13, "Lemon", "Kenshi Yonezu")],
+}
+
+
+def test_creates_playlist_when_missing():
+    q = FakeQobuz(CATALOG)
+    result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=False, now=NOW)
+    assert result.action == "created"
+    kinds = [call[0] for call in q.calls]
+    assert kinds == ["create", "replace", "update"]
+    assert q.calls[0][3] is False
+    assert q.calls[1][2] == [11, 13]
+    assert "2026-12-02" in q.calls[2][2]
+    assert [t.entry.title for t in result.missing] == ["誰も知らない曲"]
+    assert [t.entry.title for t in result.low_confidence] == ["Lemon"]
+
+
+def test_search_query_drops_feat_list():
+    q = FakeQobuz(CATALOG)
+    sync_chart(q, chart(), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert q.queries[0] == "ひかりの粒 テスト楽団"
+
+
+def test_updates_existing_playlist_with_new_week():
+    existing = {"id": 5, "name": "Billboard JAPAN Hot 100", "description": chart_description(chart("2026-11-25"), NOW, 0)}
+    q = FakeQobuz(CATALOG, playlists=[existing])
+    result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=False, now=NOW)
+    assert result.action == "updated"
+    assert [call[0] for call in q.calls] == ["replace", "update"]
+    assert q.calls[0][1] == 5
+
+
+def test_same_week_does_nothing():
+    existing = {"id": 5, "name": "Billboard JAPAN Hot 100", "description": chart_description(chart(), NOW, 1)}
+    q = FakeQobuz(CATALOG, playlists=[existing])
+    result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=False, dry_run=False, now=NOW)
+    assert result.action == "unchanged"
+    assert q.calls == [] and q.queries == []
+
+
+def test_force_updates_same_week():
+    existing = {"id": 5, "name": "Billboard JAPAN Hot 100", "description": chart_description(chart(), NOW, 1)}
+    q = FakeQobuz(CATALOG, playlists=[existing])
+    result = sync_chart(q, chart(), name="Billboard JAPAN Hot 100", public=False, force=True, dry_run=False, now=NOW)
+    assert result.action == "updated"
+
+
+def test_dry_run_changes_nothing():
+    q = FakeQobuz(CATALOG)
+    result = sync_chart(q, chart(), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert result.action == "dry-run"
+    assert q.calls == []
+    assert len(result.matched) == 2
+
+
+SETLIST_URL = "https://www.livefans.jp/events/1000001"
+
+
+def setlist(url=SETLIST_URL):
+    return Setlist(
+        url=url,
+        artist="架空バンド",
+        title="架空バンド TOUR 2026",
+        venue="架空ホール (東京都)",
+        date="2026-12-04",
+        entries=[
+            Entry(1, "はじまりの歌", "架空バンド"),
+            Entry(2, "他人の名曲", "架空バンド"),
+            Entry(3, "はじまりの歌", "架空バンド", "アンコール"),
+        ],
+    )
+
+
+SL_CATALOG = {
+    "はじまりの歌": [c(21, "はじまりの歌", "架空バンド")],
+    "他人の名曲": [c(22, "他人の名曲", "原曲の歌手")],
+}
+
+
+def test_setlist_creates_playlist_with_cover_fallback_and_repeats():
+    q = FakeQobuz(SL_CATALOG)
+    result = sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    assert result.action == "created"
+    create = q.calls[0]
+    assert create[1] == "架空バンド TOUR 2026 2026-12-04"
+    replace = [call for call in q.calls if call[0] == "replace"][0]
+    assert replace[2] == [21, 22, 21]
+    assert [t.entry.title for t in result.low_confidence] == ["他人の名曲"]
+    assert SETLIST_URL in q.playlists[0]["description"]
+
+
+def test_setlist_second_run_reuses_playlist():
+    q = FakeQobuz(SL_CATALOG)
+    sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    q.calls.clear()
+    result = sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    assert result.action == "updated"
+    assert [call[0] for call in q.calls] == ["replace", "update"]
+    assert len(q.playlists) == 1
+
+
+def test_setlist_url_prefix_is_not_confused():
+    q = FakeQobuz(SL_CATALOG)
+    sync_setlist(q, setlist(SETLIST_URL + "0"), public=False, dry_run=False, now=NOW)
+    result = sync_setlist(q, setlist(), public=False, dry_run=False, now=NOW)
+    assert result.action == "created"
+    assert len(q.playlists) == 2
+
+
+def test_setlist_name_without_duplicate_artist():
+    s = setlist()
+    s.title = "TOUR 2026"
+    assert setlist_playlist_name(s) == "架空バンド TOUR 2026 2026-12-04"
+    s.title = "架空バンド"
+    assert setlist_playlist_name(s) == "架空バンド @ 架空ホール (東京都) 2026-12-04"

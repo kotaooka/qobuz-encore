@@ -1,0 +1,150 @@
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Callable, Protocol
+
+from qobuz_encore.matching import Candidate, Match, pick_best, strip_feat
+from qobuz_encore.models import Chart, Entry, Setlist
+
+NAME_LIMIT = 120
+_CHART_DATE = re.compile(r"（(\d{4}-\d{2}-\d{2}) 公開）")
+
+
+class Qobuz(Protocol):
+    def search_tracks(self, query: str, limit: int = 10) -> list[Candidate]: ...
+    def own_playlists(self) -> list[dict]: ...
+    def create_playlist(self, name: str, description: str, public: bool) -> int: ...
+    def update_playlist(self, playlist_id: int, description: str) -> None: ...
+    def replace_tracks(self, playlist_id: int, track_ids: list[int]) -> None: ...
+
+
+@dataclass
+class TrackResult:
+    entry: Entry
+    match: Match | None
+
+
+@dataclass
+class SyncResult:
+    kind: str
+    playlist_name: str
+    action: str
+    public: bool
+    source_url: str
+    source_date: str
+    playlist_id: int | None = None
+    tracks: list[TrackResult] = field(default_factory=list)
+
+    @property
+    def matched(self) -> list[TrackResult]:
+        return [t for t in self.tracks if t.match is not None]
+
+    @property
+    def missing(self) -> list[TrackResult]:
+        return [t for t in self.tracks if t.match is None]
+
+    @property
+    def low_confidence(self) -> list[TrackResult]:
+        return [t for t in self.tracks if t.match is not None and t.match.low_confidence]
+
+
+Progress = Callable[[int, int, TrackResult], None]
+
+
+def resolve(qobuz: Qobuz, entries: list[Entry], allow_title_only: bool, progress: Progress | None = None) -> list[TrackResult]:
+    results = []
+    cache: dict[tuple[str, str], Match | None] = {}
+    for i, entry in enumerate(entries, 1):
+        key = (entry.title, entry.artist)
+        if key not in cache:
+            cache[key] = _find(qobuz, entry, allow_title_only)
+        result = TrackResult(entry=entry, match=cache[key])
+        results.append(result)
+        if progress:
+            progress(i, len(entries), result)
+    return results
+
+
+def _find(qobuz: Qobuz, entry: Entry, allow_title_only: bool) -> Match | None:
+    title = strip_feat(entry.title) or entry.title
+    artist = entry.artist or None
+    if artist:
+        found = pick_best(entry.title, artist, qobuz.search_tracks(f"{title} {strip_feat(artist)}"))
+        if found:
+            return found
+    by_title = qobuz.search_tracks(title)
+    found = pick_best(entry.title, artist, by_title) if artist else None
+    if found is None and (allow_title_only or not artist):
+        found = pick_best(entry.title, None, by_title)
+    return found
+
+
+def _stamp(now: datetime) -> str:
+    return now.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
+def chart_description(chart: Chart, now: datetime, missing: int) -> str:
+    return (
+        f"{chart.name}（{chart.chart_date} 公開）を qobuz-encore で自動更新。"
+        f"更新：{_stamp(now)}／見つからなかった曲：{missing}／出典：{chart.url}"
+    )
+
+
+def setlist_description(setlist: Setlist, now: datetime, missing: int) -> str:
+    return (
+        f"{setlist.artist} {setlist.date} {setlist.venue} のセットリスト（LiveFans: {setlist.url} ）。"
+        f"qobuz-encore で作成。更新：{_stamp(now)}／見つからなかった曲：{missing}"
+    )
+
+
+def setlist_playlist_name(setlist: Setlist) -> str:
+    title = setlist.title.strip()
+    if not title or title == setlist.artist:
+        title = f"{setlist.artist} @ {setlist.venue}" if setlist.venue else setlist.artist
+    elif setlist.artist and setlist.artist not in title:
+        title = f"{setlist.artist} {title}"
+    return f"{title} {setlist.date}".strip()[:NAME_LIMIT]
+
+
+def _write(qobuz: Qobuz, result: SyncResult, existing: dict | None, description: str, public: bool) -> None:
+    track_ids = [t.match.candidate.id for t in result.matched]
+    if existing is None:
+        result.playlist_id = qobuz.create_playlist(result.playlist_name, "qobuz-encore で作成中", public)
+        result.action = "created"
+    else:
+        result.playlist_id = int(existing["id"])
+        result.action = "updated"
+    qobuz.replace_tracks(result.playlist_id, track_ids)
+    qobuz.update_playlist(result.playlist_id, description)
+
+
+def sync_chart(qobuz: Qobuz, chart: Chart, name: str, public: bool, force: bool, dry_run: bool, now: datetime | None = None, progress: Progress | None = None) -> SyncResult:
+    now = now or datetime.now(timezone.utc)
+    result = SyncResult(kind="chart", playlist_name=name, action="dry-run", public=public, source_url=chart.url, source_date=chart.chart_date)
+    existing = next((p for p in qobuz.own_playlists() if p.get("name") == name), None)
+    if existing is not None:
+        result.playlist_id = int(existing["id"])
+        last = _CHART_DATE.search(existing.get("description") or "")
+        if last and last.group(1) == chart.chart_date and not force:
+            result.action = "unchanged"
+            return result
+    result.tracks = resolve(qobuz, chart.entries, allow_title_only=False, progress=progress)
+    if dry_run:
+        return result
+    _write(qobuz, result, existing, chart_description(chart, now, len(result.missing)), public)
+    return result
+
+
+def sync_setlist(qobuz: Qobuz, setlist: Setlist, public: bool, dry_run: bool, now: datetime | None = None, progress: Progress | None = None) -> SyncResult:
+    now = now or datetime.now(timezone.utc)
+    name = setlist_playlist_name(setlist)
+    result = SyncResult(kind="livefans", playlist_name=name, action="dry-run", public=public, source_url=setlist.url, source_date=setlist.date)
+    marker = f"LiveFans: {setlist.url} ）"
+    existing = next((p for p in qobuz.own_playlists() if marker in (p.get("description") or "")), None)
+    if existing is not None:
+        result.playlist_id = int(existing["id"])
+    result.tracks = resolve(qobuz, setlist.entries, allow_title_only=True, progress=progress)
+    if dry_run:
+        return result
+    _write(qobuz, result, existing, setlist_description(setlist, now, len(result.missing)), public)
+    return result

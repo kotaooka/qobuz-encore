@@ -126,3 +126,7 @@ def pick_best(title: str, artist: str | None, candidates: list[Candidate]) -> Ma
         if best is None or rank > best[0]:
             best = (rank, Match(candidate=c, score=round(total, 3), low_confidence=low))
     return best[1] if best else None
+
+
+def strip_feat(text: str) -> str:
+    return " ".join(_FEAT.sub(" ", text or "").split())
