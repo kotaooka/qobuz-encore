@@ -56,6 +56,8 @@ def parse_event(html: str, url: str) -> Setlist:
             in_encore = True
         is_medley = cell.css_first("p.medley") is not None or "pcslmedley" in (cell.attributes.get("class") or "")
         for ttl in cell.css("div.ttl"):
+            for memo in ttl.css("p.memo"):
+                memo.decompose()
             name = _clean(ttl.text(deep=True))
             if not name or _NOT_SONGS.match(name):
                 continue

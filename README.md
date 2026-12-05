@@ -108,17 +108,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\register-secrets.ps1
 
 ### ライブのセトリのプレイリスト
 
-1. LiveFans でライブのページを開き、URL を控える（例：`https://www.livefans.jp/events/1973415`）
-2. あなたのリポジトリの「Actions」タブ →「livefans」→「Run workflow」を押す
-3. URL を貼り付けて、緑の「Run workflow」を押す
+1. ブラウザで LiveFans のライブのページを開き、URL を控える（例：`https://www.livefans.jp/events/1973415`）
+2. 同じページで、セットリストの部分をマウスでなぞって選び、コピーする（曲名の 1 曲目から最後の曲まで。前後に余分な文字が入っても大丈夫です）
+3. あなたのリポジトリの「Actions」タブ →「livefans」→「Run workflow」を押す
+4. 1 つ目の欄に URL を、「曲順」の欄にコピーしたセトリを貼り付けて、緑の「Run workflow」を押す
+
+> [!IMPORTANT]
+> **曲順のために、セトリのコピーを貼ってください。** LiveFans は、ブラウザ以外から読んだページでは曲順を混ぜて返します。このツールは曲の一覧をページから読み、並び順だけをコピーしたセトリから取ります。貼らなかったときは、曲は入りますが順番がライブの順になりません（プレイリストの説明欄にその旨を書きます）。
 
 - 「プレイリストを変えずに、照合の結果だけを見る」にチェックを入れると、プレイリストを作らずに、見つかる曲だけを確かめられます
 - プレイリスト名は「アーティスト名 - ライブ名 - 会場名」です（例：`ナナヲアカリ - NANAOAKARI TOUR 2026「SIDE B」 - 梅田CLUB QUATTRO`）。日付は説明欄に書きます
-- アンコールを含む全曲を、ライブの順に入れます。メドレーは 1 曲ずつ、2 回演奏した曲は 2 回入れます。SE や MC は入れません
+- アンコールを含む全曲を入れます。メドレーは 1 曲ずつ、2 回演奏した曲は 2 回入れます。SE や MC は入れません
 - 同じ URL で実行し直すと、新しく作らずに同じプレイリストの中身を入れ替えます。セトリが後から直されたときに使えます
 
 > [!NOTE]
-> **ツアーの開催期間中のライブ**は、LiveFans がセトリを非表示にしていて、曲順がライブの順になっていないことがあります（読むたびに順番が変わります）。このときはプレイリストの説明欄にその旨を書きます。ツアーが終わってから同じ URL で実行し直すと、正しい順に入れ替わります。
+> **ツアーの開催期間中のライブ**は、セトリが後から直されることがあります。ツアーが終わってから同じ URL で実行し直すと、最新の内容に入れ替わります。
 
 ## 見つからない曲があるとき
 
@@ -184,10 +188,14 @@ $env:QOBUZ_USER_ID = "<ユーザー ID>"
 $env:QOBUZ_AUTH_TOKEN = Read-Host "トークン" -MaskInput
 ```
 
-セトリのプレイリストを作る：
+セトリのプレイリストを作る（先にブラウザでセトリをコピーしておき、1 つ目でファイルに保存してから実行します）：
 
 ```powershell
-qobuz-playlist-maker livefans https://www.livefans.jp/events/1973415
+Get-Clipboard | Set-Content -Encoding utf8 order.txt
+```
+
+```powershell
+qobuz-playlist-maker livefans https://www.livefans.jp/events/1973415 --order order.txt
 ```
 
 チャートのプレイリストを更新する（`jp` か `us`）：

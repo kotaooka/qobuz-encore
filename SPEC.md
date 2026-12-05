@@ -33,6 +33,7 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
    - 同じ URL のプレイリストの名前が違っていれば（前の版で作ったものなど）、次の実行でこの形に直す
      - 公演名にアーティスト名が入っていなければ、先頭にアーティスト名を付ける
      - 公演名が無いときは `<アーティスト> @ <会場>` にする
+   - LiveFans は、ブラウザ以外から読んだページでは曲順を混ぜて返す（正しい順は、ブラウザが表示するときに別に取ってくる。2026-12-05 に確認）。自動取得を防ぐ仕組みなので、回り込まない。曲の一覧はページから読み、並び順は利用者がブラウザからコピーしたセトリ（`--order`、Actions では「曲順」の欄）から取る。行ごとに曲名と一致する行を探し、改行が消えた貼り付けでは文字列の中の位置で並べる。コピーに無い曲は最後に並べる。貼らなかったときは説明欄に「曲順はライブの順ではありません」と書く
    - 同じ URL で作ったプレイリストが既にあれば、新しく作らずに中身を入れ替える。URL は説明欄に書いておく
    - ツアーの開催期間中でセトリが非表示（`div.notyet`）のときは、標準エラーに注意を出し、説明欄にも「曲順がライブの順になっていないことがあります」と書く（非表示のあいだは、読むたびに曲順が変わる）
 3. **曲の照合**（全機能で共通）
@@ -76,7 +77,7 @@ Qobuz で、Billboard のヒットチャートやライブのセットリスト�
 ```
 qobuz-playlist-maker chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
 qobuz-playlist-maker chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-playlist-maker livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker livefans <URL> [--order FILE] [--dry-run | --fetch-only] [--json] [--verbose]
 qobuz-playlist-maker --help | --version
 ```
 

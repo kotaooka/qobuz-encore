@@ -284,15 +284,19 @@ def test_album_walk_respects_cap(monkeypatch):
     assert len([x for x in q.queries if x[0] == "album"]) == 3
 
 
-def test_hidden_setlist_is_noted_in_description():
+def test_description_notes_order_and_hidden():
     q = FakeQobuz(SL_CATALOG)
     s = setlist()
     s.hidden = True
     sync_setlist(q, s, public=False, dry_run=False, now=NOW)
-    assert "曲順" in q.playlists[0]["description"]
+    assert "曲順はライブの順ではありません" in q.playlists[0]["description"]
+    assert "開催期間中" in q.playlists[0]["description"]
     q2 = FakeQobuz(SL_CATALOG)
-    sync_setlist(q2, setlist(), public=False, dry_run=False, now=NOW)
+    s2 = setlist()
+    s2.ordered = True
+    sync_setlist(q2, s2, public=False, dry_run=False, now=NOW)
     assert "曲順" not in q2.playlists[0]["description"]
+    assert "開催期間中" not in q2.playlists[0]["description"]
 
 
 def us_chart(*entries):
@@ -303,7 +307,7 @@ def us_chart(*entries):
 
 def test_localized_artist_name_matches_by_artist_id():
     q = FakeQobuz({"Snow Song": [c(1, "Snow Song", "フィクショナル・シンガー", artist_ids=(500,))]})
-    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    q.artists = {"Fictional Singer": [(500, "Fictional Singer")]}
     result = sync_chart(q, us_chart(Entry(1, "Snow Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
     assert [t.match.candidate.id for t in result.matched] == [1]
 
@@ -317,7 +321,7 @@ def test_localized_name_of_other_artist_is_not_matched():
 
 def test_second_listed_artist_id_matches():
     q = FakeQobuz({"Duet Song": [c(3, "Duet Song", "セカンド・シンガー", artist_ids=(600,))]})
-    q.artists = {"First Band": [(9, "Unrelated")], "Second Singer": [(600, "セカンド・シンガー")]}
+    q.artists = {"First Band": [(9, "Unrelated")], "Second Singer": [(600, "Second Singer")]}
     result = sync_chart(q, us_chart(Entry(1, "Duet Song", "First Band & Second Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
     assert [t.match.candidate.id for t in result.matched] == [3]
 
@@ -330,7 +334,7 @@ def test_artist_search_not_used_when_name_matches():
 
 def test_album_walk_uses_localized_artist():
     q = FakeQobuz()
-    q.artists = {"Fictional Singer": [(500, "フィクショナル・シンガー")]}
+    q.artists = {"Fictional Singer": [(500, "Fictional Singer")]}
     q.albums = {500: {"a1": ("Winter", [c(7, "Hidden Song", "フィクショナル・シンガー", artist_ids=(500,))])}}
     result = sync_chart(q, us_chart(Entry(1, "Hidden Song", "Fictional Singer")), name="x", public=False, force=False, dry_run=True, now=NOW)
     assert [t.match.candidate.id for t in result.matched] == [7]
@@ -344,3 +348,10 @@ def test_artist_id_learned_from_earlier_match():
     ch = us_chart(Entry(1, "First Song", "Fictional Singer"), Entry(2, "Compiled Song", "Fictional Singer"))
     result = sync_chart(q, ch, name="x", public=False, force=False, dry_run=True, now=NOW)
     assert [t.match.candidate.id for t in result.matched] == [1, 2]
+
+
+def test_artist_search_does_not_guess_unrelated_localized_artist():
+    q = FakeQobuz({"Snow Song": [c(2, "Snow Song", "マーヴィン・ゲイ", artist_ids=(25043,))]})
+    q.artists = {"GLAX": [(25043, "マーヴィン・ゲイ")]}
+    result = sync_chart(q, us_chart(Entry(1, "Snow Song", "GLAX")), name="x", public=False, force=False, dry_run=True, now=NOW)
+    assert not result.matched

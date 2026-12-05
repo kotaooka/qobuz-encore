@@ -7,13 +7,14 @@ PC で使うときの、オプション・出力・設定の一覧です。使�
 ```
 qobuz-playlist-maker chart jp [--force] [--dry-run | --fetch-only] [--json] [--verbose]
 qobuz-playlist-maker chart us [--force] [--dry-run | --fetch-only] [--json] [--verbose]
-qobuz-playlist-maker livefans <URL> [--dry-run | --fetch-only] [--json] [--verbose]
+qobuz-playlist-maker livefans <URL> [--order FILE] [--dry-run | --fetch-only] [--json] [--verbose]
 qobuz-playlist-maker --help | --version
 ```
 
 | オプション | 意味 |
 |---|---|
 | `--force` | チャートが前回と同じでも入れ替える |
+| `--order FILE` | （livefans だけ）ブラウザからコピーしたセトリを保存したファイル。曲をこの順に並べる。`-` なら標準入力から読む。コピーの中に見つからなかった曲は最後に並べて、標準エラーに知らせる |
 | `--dry-run` | プレイリストを変えずに、照合の結果だけを表示する（チャートが前回と同じでも照合する） |
 | `--fetch-only` | Qobuz に接続せず、読み取った曲の一覧だけを表示する（ユーザー ID とトークンが無くても使える） |
 | `--json` | 結果を JSON で標準出力に出す（形は下の「JSON の形」） |

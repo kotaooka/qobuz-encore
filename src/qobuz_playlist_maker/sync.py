@@ -62,7 +62,6 @@ CHART_MAX_ALBUMS = 40
 SETLIST_MAX_ALBUMS = 150
 
 
-_LATIN = re.compile(r"[A-Za-z]")
 ARTIST_SEARCH_LIMIT = 5
 
 
@@ -71,8 +70,6 @@ def find_artist_ids(qobuz: Qobuz, artist: str) -> list[int]:
     for name in split_artists(artist):
         results = qobuz.search_artists(name, limit=ARTIST_SEARCH_LIMIT)
         similar = [aid for aid, found in results if artist_similarity(name, Candidate(id=0, title="", artists=[found])) >= CONFIDENT_ARTIST]
-        if not similar and results and _LATIN.search(name) and not _LATIN.search(results[0][1]):
-            similar = [results[0][0]]
         ids += [aid for aid in similar if aid not in ids]
     return ids
 
@@ -182,13 +179,15 @@ def chart_description(chart: Chart, now: datetime, missing: int) -> str:
     )
 
 
-HIDDEN_NOTE = "開催期間中のセトリのため、曲順がライブの順になっていないことがあります"
+HIDDEN_NOTE = "開催期間中のセトリのため、曲が後で変わることがあります"
+ORDER_NOTE = "曲順はライブの順ではありません"
 
 
 def setlist_description(setlist: Setlist, now: datetime, missing: int) -> str:
     return (
         f"{setlist.artist} {setlist.date} {setlist.venue} のセットリスト（LiveFans: {setlist.url} ）。"
         f"qobuz-playlist-maker で作成。更新：{_stamp(now)}／見つからなかった曲：{missing}"
+        + ("" if setlist.ordered else f"／{ORDER_NOTE}")
         + (f"／{HIDDEN_NOTE}" if setlist.hidden else "")
     )
 

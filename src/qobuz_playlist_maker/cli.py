@@ -14,6 +14,7 @@ from qobuz_playlist_maker.qobuz import QobuzClient
 from qobuz_playlist_maker.report import markdown_summary, text_summary, to_json
 from qobuz_playlist_maker.sources.billboard_japan import CHARTS, parse_chart
 from qobuz_playlist_maker.sources.livefans import normalize_event_url, parse_event
+from qobuz_playlist_maker.sources.order import apply_order
 from qobuz_playlist_maker.sync import TrackResult, sync_chart, sync_setlist
 
 
@@ -72,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     livefans = sub.add_parser("livefans", help="LiveFans のセトリからプレイリストを作る", epilog=REPO_URL)
     livefans.add_argument("url", help="ライブのページの URL（例：https://www.livefans.jp/events/1973415）")
+    livefans.add_argument("--order", metavar="FILE", help="ブラウザからコピーしたセトリを保存したファイル（- なら標準入力）。曲をこの順に並べる")
     common(livefans)
     return parser
 
@@ -82,6 +84,21 @@ def _entries_json(kind: str, url: str, date: str, entries: list[Entry]) -> dict:
         "source": {"url": url, "date": date},
         "entries": [{"position": e.position, "title": e.title, "artist": e.artist, "label": e.label} for e in entries],
     }
+
+
+def _read_order(path: str) -> str:
+    if path == "-":
+        return sys.stdin.read()
+    try:
+        data = open(path, "rb").read()
+    except OSError as exc:
+        raise UsageError(f"--order のファイルを開けません：{path}（{type(exc).__name__}）") from exc
+    for encoding in ("utf-8-sig", "utf-16", "cp932"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise UsageError(f"--order のファイルの文字コードを読めません：{path}。UTF-8 で保存してください")
 
 
 def _print_entries(entries: list[Entry], out: TextIO) -> None:
@@ -120,7 +137,15 @@ def _run(args: argparse.Namespace, env: Mapping[str, str], out: TextIO, err: Tex
             source = parse_event(fetch_text(http, throttle, url, "LiveFans のページ"), url)
             print(f"{source.artist} {source.date} {source.venue}：{len(source.entries)} 曲", file=err)
             if source.hidden:
-                print("注意：このライブはツアーの開催期間中で、LiveFans ではセトリが非表示になっています。非表示のあいだは、読むたびに曲順が変わり、ライブの順になっていないことがあります。ツアーが終わってから同じ URL で実行し直すと、プレイリストを最新の内容に入れ替えます", file=err)
+                print("注意：このライブはツアーの開催期間中で、LiveFans ではセトリが非表示になっています。曲が後で変わることがあります。ツアーが終わってから同じ URL で実行し直すと、プレイリストを最新の内容に入れ替えます", file=err)
+            if args.order:
+                source, unplaced = apply_order(source, _read_order(args.order))
+                if not source.ordered:
+                    print("注意：--order の内容が空でした。曲順はライブの順ではありません", file=err)
+                elif unplaced:
+                    print(f"注意：コピーしたセトリの中に見つからなかった曲を、最後に並べました：{'、'.join(unplaced)}", file=err)
+            else:
+                print("注意：LiveFans のページから読める曲順は、ライブの順ではありません。ライブの順にするには、ブラウザでセトリをコピーして --order で渡してください（README の「ライブのセトリのプレイリスト」）", file=err)
             kind, date = "livefans", source.date
 
         if args.fetch_only:
