@@ -1,6 +1,6 @@
 import pytest
 
-from qobuz_encore.matching import Candidate, normalize, pick_best, score
+from qobuz_encore.matching import Candidate, normalize, pick_best, score, split_artists
 
 
 def cand(id, title, artist, version="", streamable=True, album_artist=None):
@@ -118,3 +118,17 @@ def test_symbol_only_title():
 def test_feat_without_space_matches_bracketed_feat():
     m = pick_best("ひかりの粒 feat.架空シンガー", "テスト楽団", [cand(1, "ひかりの粒 (feat. 架空シンガー)", "テスト楽団")])
     assert m is not None and not m.low_confidence
+
+
+def test_artist_id_match_overrides_localized_name():
+    c = Candidate(1, "Snow Song", ["フィクショナル・シンガー"], artist_ids=(500,))
+    assert pick_best("Snow Song", "Fictional Singer", [c]) is None
+    m = pick_best("Snow Song", "Fictional Singer", [c], artist_ids={500})
+    assert m is not None and not m.low_confidence
+    assert pick_best("Snow Song", "Fictional Singer", [c], artist_ids={501}) is None
+
+
+def test_split_artists():
+    assert split_artists("Fictional Singer Featuring Guest Rapper") == ["Fictional Singer"]
+    assert split_artists("Band A, Band B & Band C") == ["Band A", "Band B", "Band C"]
+    assert split_artists("Singer With Friend") == ["Singer", "Friend"]

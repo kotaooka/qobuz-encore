@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
@@ -26,6 +27,7 @@ class Candidate:
     version: str = ""
     streamable: bool = True
     album: str = ""
+    artist_ids: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -112,14 +114,14 @@ def top_candidates(title: str, candidates: list[Candidate], n: int = 3) -> list[
     return sorted(candidates, key=lambda c: title_similarity(title, c), reverse=True)[:n]
 
 
-def pick_best(title: str, artist: str, candidates: list[Candidate]) -> Match | None:
+def pick_best(title: str, artist: str, candidates: list[Candidate], artist_ids: Collection[int] = ()) -> Match | None:
     want_alt = bool(_ALT_VERSION.search(title))
     best: tuple[float, Match] | None = None
     for c in candidates:
         if not c.streamable:
             continue
         t = title_similarity(title, c)
-        a = artist_similarity(artist, c)
+        a = 1.0 if artist_ids and set(artist_ids) & set(c.artist_ids) else artist_similarity(artist, c)
         if t < TITLE_MIN or a < ARTIST_MIN:
             continue
         total = 0.6 * t + 0.4 * a
@@ -134,6 +136,10 @@ def pick_best(title: str, artist: str, candidates: list[Candidate]) -> Match | N
         if best is None or rank > best[0]:
             best = (rank, Match(candidate=c, score=round(total, 3), low_confidence=low))
     return best[1] if best else None
+
+
+def split_artists(text: str) -> list[str]:
+    return [part.strip() for part in _ARTIST_SPLIT.split(strip_feat(text)) if part.strip()]
 
 
 def strip_feat(text: str) -> str:
