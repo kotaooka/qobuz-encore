@@ -1,8 +1,23 @@
-# qobuz-playlist-maker
+<div align="center">
 
-[日本語](README.md) | English
+<h1>qobuz-playlist-maker</h1>
 
-A tool that turns Billboard hit charts and concert setlists into Qobuz playlists.
+<p><b>A tool that turns Billboard hit charts and concert setlists into Qobuz playlists.</b></p>
+
+<p>
+<a href="#usage"><b>Usage</b></a> ·
+<a href="#first-time-setup-once-about-15-minutes"><b>First-time setup</b></a> ·
+<a href="#what-you-need"><b>What you need</b></a> ·
+<a href="README.md"><b>日本語</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/qobuz-playlist-maker/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/qobuz-playlist-maker?style=flat&color=1B1B1B" alt="Release"></a>
+<img src="https://img.shields.io/badge/Python-CLI%20+%20Actions-1B1B1B?style=flat" alt="Python CLI + Actions">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/qobuz-playlist-maker?style=flat&color=1B1B1B" alt="License"></a>
+</p>
+
+</div>
 
 - **Charts:** Creates "Billboard JAPAN Hot 100" and "Billboard US Hot 100" playlists and updates them automatically every day. Both charts are read from the [Billboard JAPAN](https://www.billboard-japan.com/) website
 - **Setlists:** Give it the URL of a concert page on LiveFans, and it creates a playlist of that concert's setlist. Works from a phone browser too
