@@ -1,8 +1,23 @@
-# qobuz-playlist-maker
+<div align="center">
 
-日本語 | [English](README.en.md)
+<h1>qobuz-playlist-maker</h1>
 
-Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。
+<p><b>Billboard のヒットチャートや、ライブのセットリストを、Qobuz のプレイリストにするツールです。</b></p>
+
+<p>
+<a href="#使い方"><b>使い方</b></a> ·
+<a href="#はじめの設定1-回だけ15-分ほど"><b>はじめの設定</b></a> ·
+<a href="#必要なもの"><b>必要なもの</b></a> ·
+<a href="README.en.md"><b>English</b></a>
+</p>
+
+<p>
+<a href="https://github.com/kotaooka/qobuz-playlist-maker/releases/latest"><img src="https://img.shields.io/github/v/release/kotaooka/qobuz-playlist-maker?style=flat&color=1B1B1B" alt="Release"></a>
+<img src="https://img.shields.io/badge/Python-CLI%20+%20Actions-1B1B1B?style=flat" alt="Python CLI + Actions">
+<a href="LICENSE"><img src="https://img.shields.io/github/license/kotaooka/qobuz-playlist-maker?style=flat&color=1B1B1B" alt="License"></a>
+</p>
+
+</div>
 
 - **チャート：** 「Billboard JAPAN Hot 100」と「Billboard US Hot 100」のプレイリストを作り、毎日自動で更新します。どちらのチャートも [Billboard JAPAN](https://www.billboard-japan.com/) のサイトから読み取ります
 - **セトリ：** LiveFans のライブのページの URL を渡すと、そのライブのセットリストのプレイリストを作ります。スマホのブラウザからも作れます
